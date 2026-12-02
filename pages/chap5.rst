@@ -110,7 +110,7 @@ Une convolution n'est donc rien de plus qu'une **succession de sommes pondérée
     10  10  10  80  80        + (-1×10) + (0×10) + (1×80)  =  210
     10  10  10  80  80
 
-   En répétant le calcul pour toutes les positions possibles, on obtient la sortie (3×3) :
+   En répétant le calcul pour chaque position, on obtient la sortie (3×3) :
 
      0  210  210
      0  210  210
@@ -146,7 +146,7 @@ Le passage brutal de 10 à 80 devient progressif (10 → 33,3 → 56,7) : l'imag
    import torch
    import torch.nn.functional as F
 
-   image = torch.tensor([[10., 10, 10, 80, 80]] * 5)    # (5, 5) : 5 fois la même ligne
+   image = torch.tensor([[10., 10, 10, 80, 80]] * 5)    # (5, 5) : 5 lignes identiques
    filtre = torch.tensor([[-1., 0, 1],
                           [-1., 0, 1],
                           [-1., 0, 1]])                  # (3, 3)
@@ -154,7 +154,8 @@ Le passage brutal de 10 à 80 devient progressif (10 → 33,3 → 56,7) : l'imag
    x = image.reshape(1, 1, 5, 5)     # 1 image, 1 canal
    k = filtre.reshape(1, 1, 3, 3)    # 1 filtre, appliqué sur 1 canal
 
-   print(F.conv2d(x, k))             # tensor([[[[  0., 210., 210.], ...]]]) -> forme (1, 1, 3, 3)
+   # tensor([[[[  0., 210., 210.], ...]]]) -> forme (1, 1, 3, 3)
+   print(F.conv2d(x, k))
 
 Les paramètres ``padding`` et ``stride``, qui contrôlent la taille de la sortie, sont détaillés dans la section 2.
 
@@ -221,8 +222,10 @@ Appliquons ces filtres sur une partie de l'image `ballon.jpg <images/chap4/ballo
    from PIL import Image
    from torchvision import transforms
 
-   gris = transforms.ToTensor()(Image.open('ballon.jpg').convert('L'))   # 'L' : niveaux de gris -> (1, 482, 644), valeurs dans [0, 1]
-   x = gris[:, 40:320, 260:600].unsqueeze(0)                            # (1, 1, 280, 340) : zone du ballon + dimension du batch
+   # 'L' : niveaux de gris -> (1, 482, 644), valeurs dans [0, 1]
+   gris = transforms.ToTensor()(Image.open('ballon.jpg').convert('L'))
+   # (1, 1, 280, 340) : zone du ballon + dimension du batch
+   x = gris[:, 40:320, 260:600].unsqueeze(0)
 
    filtres = {
        'Identité': torch.tensor([[0., 0, 0], [0, 1, 0], [0, 0, 0]]),
@@ -233,10 +236,13 @@ Appliquons ces filtres sur une partie de l'image `ballon.jpg <images/chap4/ballo
        'Sobel y': torch.tensor([[-1., -2, -1], [0, 0, 0], [1, 2, 1]]),
    }
 
-   fig, axes = plt.subplots(2, 3, figsize=(15, 8))                       # 2 lignes × 3 colonnes
+   # 2 lignes × 3 colonnes
+   fig, axes = plt.subplots(2, 3, figsize=(15, 8))
    for k, nom in enumerate(filtres):
-       sortie = F.conv2d(x, filtres[nom].reshape(1, 1, 3, 3))           # (1, 1, 278, 338) : 2 pixels de moins (pas de padding)
-       axes[k // 3, k % 3].imshow(sortie[0, 0], cmap='gray', vmin=0, vmax=1)   # valeurs < 0 en noir, > 1 en blanc
+       # (1, 1, 278, 338) : 2 pixels de moins (pas de padding)
+       sortie = F.conv2d(x, filtres[nom].reshape(1, 1, 3, 3))
+       # valeurs < 0 en noir, > 1 en blanc
+       axes[k // 3, k % 3].imshow(sortie[0, 0], cmap='gray', vmin=0, vmax=1)
        axes[k // 3, k % 3].set_title(nom)
        axes[k // 3, k % 3].axis('off')
    plt.show()
@@ -296,13 +302,19 @@ Jusqu'ici, on a utilisé la fonction ``F.conv2d`` en lui donnant nous-mêmes le 
    import torch.nn as nn
 
    # Créer une couche de convolution
-   # Note : stride=1 et padding=0 sont les valeurs par défaut, on ne les écrit que si on veut une autre valeur
+   # Note : stride=1 et padding=0 par défaut, à n'écrire que pour une autre valeur
    conv = nn.Conv2d(
-       in_channels=3,      # nombre de canaux en entrée (1 pour niveaux de gris, 3 pour RGB, 4 pour RGBA)
-       out_channels=64,    # nombre de filtres à apprendre (64 détecteurs de motifs différents)
-       kernel_size=3,      # taille du filtre 3×3 pixels (valeurs courantes : 3, 5, 7, etc.)
-       stride=1,           # pas de déplacement du filtre (un stride de 1 déplace d'1 pixel à chaque fois et un stride de 2 divise la taille spatiale par 2)
-       padding=1           # ajoute 1 pixel de zéros autour de l'image pour conserver la taille spatiale
+       # nombre de canaux en entrée (1 pour niveaux de gris, 3 pour RGB, 4 pour RGBA)
+       in_channels=3,
+       # nombre de filtres à apprendre (64 détecteurs de motifs différents)
+       out_channels=64,
+       # taille du filtre 3×3 pixels (valeurs courantes : 3, 5, 7, etc.)
+       kernel_size=3,
+       # pas de déplacement du filtre : un stride de 1 déplace d'1 pixel à chaque fois
+       # et un stride de 2 divise la taille spatiale par 2
+       stride=1,
+       # ajoute 1 pixel de zéros autour de l'image pour conserver la taille spatiale
+       padding=1
    )
 
    # Exemple d'utilisation
@@ -310,7 +322,7 @@ Jusqu'ici, on a utilisé la fonction ``F.conv2d`` en lui donnant nous-mêmes le 
    y = conv(x)
    print(y.shape)  # torch.Size([1, 64, 224, 224])
 
-   # Les filtres sont stockés dans la couche, au même format que pour F.conv2d : (C_out, C_in, k_H, k_W)
+   # Filtres stockés dans la couche, au format de F.conv2d : (C_out, C_in, k_H, k_W)
    print(conv.weight.shape)  # torch.Size([64, 3, 3, 3]) : 64 filtres 3×3 sur 3 canaux
 
 La sortie ``y`` contient 64 images de 224 × 224, une par filtre. On les appelle des **cartes de caractéristiques** (*feature maps* en anglais) : chaque carte indique **où** le motif détecté par son filtre apparaît dans l'image. Ces 64 cartes deviennent les 64 canaux d'entrée de la couche suivante.
@@ -407,7 +419,7 @@ Le max pooling prend le maximum dans chaque région. C'est le type de pooling le
    x = torch.tensor([[[[1., 2., 3., 4.],
                        [5., 6., 7., 8.],
                        [9., 10., 11., 12.],
-                       [13., 14., 15., 16.]]]])  # [batch=1, canaux=1, height=4, width=4]
+                       [13., 14., 15., 16.]]]])  # [batch=1, canaux=1, H=4, W=4]
 
    # Max pooling avec kernel 2×2 et stride 2
    # kernel_size=2 : on regarde des fenêtres de 2×2 pixels
@@ -495,18 +507,23 @@ Maintenant que nous avons vu les convolutions et le pooling, voici un exemple co
            super().__init__()
            # Entrée : [batch, 3, 224, 224] - images RGB
            self.convolutions = nn.Sequential(
-               nn.Conv2d(3, 32, kernel_size=3, padding=1),   # [batch, 32, 224, 224] - applique 32 filtres
+               # applique 32 filtres
+               nn.Conv2d(3, 32, kernel_size=3, padding=1),   # [batch, 32, 224, 224]
                nn.ReLU(),
-               nn.MaxPool2d(kernel_size=2),                  # [batch, 32, 112, 112] - divise la taille par 2
-               nn.Conv2d(32, 64, kernel_size=3, padding=1),  # [batch, 64, 112, 112] - applique 64 filtres
+               # divise la taille par 2
+               nn.MaxPool2d(kernel_size=2),                  # [batch, 32, 112, 112]
+               # applique 64 filtres
+               nn.Conv2d(32, 64, kernel_size=3, padding=1),  # [batch, 64, 112, 112]
                nn.ReLU(),
-               nn.MaxPool2d(kernel_size=2),                  # [batch, 64, 56, 56] - divise encore par 2
+               # divise encore par 2
+               nn.MaxPool2d(kernel_size=2),                  # [batch, 64, 56, 56]
            )
            self.classification = nn.Sequential(
-               nn.Flatten(),                                 # [batch, 64*56*56] = [batch, 200704]
+               nn.Flatten(),                                 # [batch, 64*56*56]
                nn.Linear(64 * 56 * 56, 128),                 # [batch, 128]
                nn.ReLU(),
-               nn.Linear(128, num_classes),                  # [batch, num_classes] - pour chaque image, un score par classe
+               # pour chaque image, un score par classe
+               nn.Linear(128, num_classes),                  # [batch, num_classes]
            )
 
        def forward(self, x):
@@ -536,7 +553,8 @@ Quelques remarques sur ce code :
    x = torch.randn(4, 3, 224, 224)  # batch de 4 images RGB 224×224
    output = model(x)
    print(f"Input shape: {x.shape}")
-   print(f"Output shape: {output.shape}")  # torch.Size([4, 10]) : 10 scores (un par classe) pour chacune des 4 images
+   # torch.Size([4, 10]) : 10 scores (un par classe) pour chacune des 4 images
+   print(f"Output shape: {output.shape}")
 
 .. warning::
 
@@ -581,9 +599,9 @@ La structure est la même qu'au chapitre 3 (``__init__``, ``__len__``, ``__getit
            self.image_paths = image_paths    # liste des chemins vers les images
            self.labels = labels              # liste des labels correspondants
            self.transform = transform        # transformations à appliquer (optionnel)
-           self.preload = preload            # True : toutes les images sont chargées en mémoire dès la création
+           self.preload = preload            # True : images en RAM dès la création
            if preload:
-               # Avantage : accès plus rapide aux images dans __getitem__, car elles sont déjà en RAM
+               # Avantage : accès plus rapide dans __getitem__ (images déjà en RAM)
                # Inconvénient : consommation mémoire plus importante
                self.images = [Image.open(path).convert('RGB') for path in image_paths]
 
@@ -592,9 +610,9 @@ La structure est la même qu'au chapitre 3 (``__init__``, ``__len__``, ``__getit
 
        def __getitem__(self, idx):
            if self.preload:
-               image = self.images[idx]                                   # image déjà en mémoire
+               image = self.images[idx]                                  # déjà en RAM
            else:
-               image = Image.open(self.image_paths[idx]).convert('RGB')   # chargement depuis le disque
+               image = Image.open(self.image_paths[idx]).convert('RGB')  # du disque
            if self.transform:
                # appliquées ici, à chaque appel, et pas au préchargement :
                # ainsi les augmentations aléatoires changent à chaque époque
@@ -622,16 +640,21 @@ On définit ensuite les transformations (chapitre 4, section 5.4), puis on crée
        transforms.Normalize(mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5]),
    ])
 
-   train_dataset = ImageFolderDataset(['chien.jpg', 'chat.jpg', 'cheval.jpg'], [0, 1, 2], transform=train_transform)
+   train_dataset = ImageFolderDataset(['chien.jpg', 'chat.jpg', 'cheval.jpg'],
+                                      [0, 1, 2], transform=train_transform)
    image, label = train_dataset[0]
-   print(image.shape, label)    # torch.Size([3, 224, 224]) 0 -> une seule image, de label 0
+   print(image.shape, label)  # torch.Size([3, 224, 224]) 0 (une seule image, label 0)
 
    # Paramètres du DataLoader (rappel du chapitre 3)
    train_loader = DataLoader(
        train_dataset,
        batch_size=2,     # nombre d'images par batch
-       shuffle=True,     # mélange les images à chaque époque : True pour l'entraînement, False pour la validation et le test
-       num_workers=0,    # nombre de processus qui chargent les images en parallèle (0, par défaut : dans le processus principal ; > 0 : plus rapide)
+       # mélange les images à chaque époque :
+       # True pour l'entraînement, False pour la validation et le test
+       shuffle=True,
+       # nombre de processus qui chargent les images en parallèle
+       # (0, par défaut : dans le processus principal ; > 0 : plus rapide)
+       num_workers=0,
    )
    for images, labels in train_loader:
        print(images.shape)       # torch.Size([2, 3, 224, 224]) : un batch de 2 images
@@ -661,7 +684,8 @@ PyTorch fournit de nombreux datasets prêts à l'emploi dans ``torchvision.datas
        transform=transforms.ToTensor()
    )
 
-   # CIFAR-10 (images naturelles en couleur 32×32, 10 classes : avion, voiture, oiseau, chat, cerf, chien, grenouille, cheval, bateau, camion)
+   # CIFAR-10 (images naturelles en couleur 32×32, 10 classes : avion, voiture,
+   # oiseau, chat, cerf, chien, grenouille, cheval, bateau, camion)
    cifar_train = datasets.CIFAR10(
        root='./data',
        train=True,
@@ -771,7 +795,7 @@ Voici le pipeline standard pour entraîner un CNN avec toutes les techniques vue
    class CNN(nn.Module):
        def __init__(self, num_classes):
            super().__init__()
-           # Entrée : [batch, 3, 64, 64] (images redimensionnées en 64×64 par les transformations)
+           # Entrée : [batch, 3, 64, 64] (images redimensionnées par Resize)
            self.convolutions = nn.Sequential(
                nn.Conv2d(3, 32, kernel_size=3, padding=1),   # [batch, 32, 64, 64]
                nn.ReLU(),
@@ -806,28 +830,34 @@ Voici le pipeline standard pour entraîner un CNN avec toutes les techniques vue
    ])
    
    # Charger toutes les données (à adapter selon votre cas)
-   all_paths = None  # Il faut spécifier les chemins, par exemple : ['path/img/image1.jpg', 'path/img/image2.jpg', ...]
-   all_labels = None # Il faut spécifier les labels, par exemple : [0, 1, 2, ...]
+   # Il faut spécifier les chemins et les labels, par exemple :
+   all_paths = None   # ['path/img/image1.jpg', 'path/img/image2.jpg', ...]
+   all_labels = None  # [0, 1, 2, ...]
 
-   # Deux Datasets sur les mêmes images : avec augmentation (pour le train) et sans (pour val et test)
+   # Deux Datasets des mêmes images : avec augmentation (train) et sans (val et test)
    dataset_aug = CustomDataset(all_paths, all_labels, transform=train_transform)
    dataset_sans_aug = CustomDataset(all_paths, all_labels, transform=val_transform)
 
-   # Diviser en train (70 %), validation (15 %) et test (15 %) avec random_split (chapitre 3).
+   # Diviser en train (70 %), val (15 %) et test (15 %) : random_split (chapitre 3).
    # Avec la même graine (seed), les deux Datasets sont découpés de la même façon.
    proportions = [0.70, 0.15, 0.15]
-   train_dataset, _, _ = random_split(dataset_aug, proportions, generator=torch.Generator().manual_seed(42))
-   _, val_dataset, test_dataset = random_split(dataset_sans_aug, proportions, generator=torch.Generator().manual_seed(42))
+   train_dataset, _, _ = random_split(
+       dataset_aug, proportions, generator=torch.Generator().manual_seed(42))
+   _, val_dataset, test_dataset = random_split(
+       dataset_sans_aug, proportions, generator=torch.Generator().manual_seed(42))
 
    # Créer les DataLoaders
-   train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True, num_workers=4)
+   train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True,
+                             num_workers=4)
    val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False)
    test_loader = DataLoader(test_dataset, batch_size=32, shuffle=False)
 
    # 4. Initialiser le modèle, la loss et l'optimiseur
    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
    model = CNN(num_classes=10).to(device)
-   criterion = nn.CrossEntropyLoss()    # loss de classification (chapitre 3, section 6.1) : applique elle-même le softmax aux scores
+   # loss de classification (chapitre 3, section 6.1) :
+   # applique elle-même le softmax aux scores
+   criterion = nn.CrossEntropyLoss()
    optimizer = optim.Adam(model.parameters(), lr=0.001)
 
    # 5. Créer un dossier pour les sauvegardes
@@ -869,11 +899,13 @@ Voici le pipeline standard pour entraîner un CNN avec toutes les techniques vue
                loss = criterion(outputs, labels)
                val_loss += loss.item()
                
-               # torch.max renvoie le score maximal et sa position sur la dimension 1 (les classes) :
-               # la position est la classe prédite, le score lui-même n'est pas utile (_)
+               # torch.max renvoie le score maximal et sa position sur la dimension 1
+               # (les classes) : la position est la classe prédite (score inutile : _)
                _, predicted = torch.max(outputs, 1)
-               total += labels.size(0)                         # nombre d'images vues (taille du batch)
-               correct += (predicted == labels).sum().item()   # nombre de bonnes prédictions dans le batch
+               # nombre d'images vues (taille du batch)
+               total += labels.size(0)
+               # nombre de bonnes prédictions dans le batch
+               correct += (predicted == labels).sum().item()
        
        # Moyennes sur l'époque
        train_loss /= len(train_loader)      # loss moyenne par batch (chapitre 3)
@@ -912,7 +944,8 @@ Après l'entraînement, évaluez le modèle sur le test set pour obtenir les per
    # Charger le meilleur modèle sauvegardé
    checkpoint = torch.load('checkpoints/best_model.pth')
    model.load_state_dict(checkpoint['model_state_dict'])
-   print(f"Meilleur modèle chargé (epoch {checkpoint['epoch']}, val_loss: {checkpoint['val_loss']:.4f})")
+   print(f"Meilleur modèle chargé (epoch {checkpoint['epoch']}, "
+         f"val_loss: {checkpoint['val_loss']:.4f})")
    
    # Passer en mode évaluation
    model.eval()
@@ -938,9 +971,10 @@ Après l'entraînement, évaluez le modèle sur le test set pour obtenir les per
            total += labels.size(0)
            correct += (predicted == labels).sum().item()
            
-           # Garder les prédictions et les labels de chaque batch pour la matrice de confusion (optionnel) :
-           # .cpu() ramène le tenseur du GPU vers le CPU et .numpy() le convertit en tableau NumPy (chapitre 4, section 2.3),
-           # puis .extend() ajoute ses valeurs une par une à la liste
+           # Garder les prédictions et les labels de chaque batch pour la matrice de
+           # confusion (optionnel) : .cpu() ramène le tenseur du GPU vers le CPU et
+           # .numpy() le convertit en tableau NumPy (chapitre 4, section 2.3), puis
+           # .extend() ajoute ses valeurs une par une à la liste
            all_predictions.extend(predicted.cpu().numpy())
            all_labels.extend(labels.cpu().numpy())
    
@@ -957,7 +991,7 @@ Après l'entraînement, évaluez le modèle sur le test set pour obtenir les per
    print("="*50)
    
    # Optionnel : Matrice de confusion et rapport de classification
-   # (nécessite scikit-learn : pip install scikit-learn dans votre environnement virtuel)
+   # (prérequis : pip install scikit-learn dans votre environnement virtuel)
    from sklearn.metrics import classification_report, confusion_matrix
    import numpy as np
    

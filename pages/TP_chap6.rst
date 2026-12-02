@@ -127,17 +127,15 @@ Dans cet exercice, vous allez créer un dataset où certaines images contiennent
 **Consigne :** Écrire un programme qui :
 
 .. step::
-    1) Organise le dataset pour YOLO avec **le même split train/val/test que le CNN custom** (fonction ``prepare_yolo_from_existing_dataset`` de la section 8.1 du cours, avec la même graine), puis crée le fichier ``dataset.yaml`` (section 8.2 du cours) :
+    1) Organise le dataset pour YOLO avec **le même split train/val/test que le CNN custom** (section 8.1 du cours), puis crée le fichier ``dataset.yaml`` (section 8.2 du cours) :
 
     .. code-block:: yaml
 
        # data_cube/dataset.yaml
        path: /chemin/absolu/vers/data_cube
-       train: images/train
-       val: images/val
-       test: images/test
-       
-       nc: 1
+       train: train.txt
+       val: val.txt
+       test: test.txt
        names: ['nom_label']
 
     ⚠️ Les images de test ne doivent jamais servir à l'entraînement : sinon, les métriques sur le test set sont faussement bonnes.
@@ -211,7 +209,8 @@ Exemple obtenu sur notre dataset (132 images, dont 21 images de test, les mêmes
        import random
 
        class AugmentedYOLODataset(YOLODetectionDataset):
-           """Dataset avec augmentation adaptée à la détection : même chargement que YOLODetectionDataset."""
+           """Dataset avec augmentation adaptée à la détection :
+           même chargement que YOLODetectionDataset."""
 
            def __init__(self, images_dir, labels_dir, classes_file, augment=False):
                super().__init__(images_dir, labels_dir, classes_file)
@@ -220,14 +219,18 @@ Exemple obtenu sur notre dataset (132 images, dont 21 images de test, les mêmes
                # self.color_jitter = T.ColorJitter(brightness=0.3, contrast=0.3)
 
            def horizontal_flip(self, image, boxes):
-               """Miroir horizontal de l'image (tenseur C×H×W) et des boîtes [x1, y1, x2, y2] en pixels."""
+               """Miroir horizontal de l'image (tenseur C×H×W)
+               et des boîtes [x1, y1, x2, y2] en pixels."""
                image = T.functional.hflip(image)
-               boxes = boxes.clone()                                  # copie : l'annotation d'origine reste intacte
-               boxes[:, [0, 2]] = image.shape[2] - boxes[:, [2, 0]]   # x1' = 224 - x2 et x2' = 224 - x1 (image.shape[2] = largeur = 224)
+               # copie : l'annotation d'origine reste intacte
+               boxes = boxes.clone()
+               # x1' = 224 - x2 et x2' = 224 - x1 (image.shape[2] = largeur = 224)
+               boxes[:, [0, 2]] = image.shape[2] - boxes[:, [2, 0]]
                return image, boxes
 
            def __getitem__(self, idx):
-               img, target = super().__getitem__(idx)   # img : tenseur 3×224×224 ; target['boxes'] : [N, 4] en pixels
+               # img : tenseur 3×224×224 ; target['boxes'] : [N, 4] en pixels
+               img, target = super().__getitem__(idx)
                # TODO: Si self.augment :
                #   - 50 % des images : miroir horizontal (image ET target['boxes'])
                #   - 80 % des images : color jitter
@@ -257,15 +260,15 @@ Exemple obtenu sur notre dataset (132 images, dont 21 images de test, les mêmes
        # TODO: Charger les 4 modèles
        # TODO: Évaluer sur le MÊME test set
        # TODO: Afficher tableau comparatif complet
-       # +---------------------+---------------+---------------+-------------+-------------+
-       # | Métrique            | CNN No Aug    | CNN + Aug     | YOLO11      |YOLO11 + Aug |
-       # +---------------------+---------------+---------------+-------------+-------------+
-       # | Accuracy            | XX.XX%        | XX.XX%        | XX.XX%      |XX.XX%       |
-       # | Precision           | XX.XX%        | XX.XX%        | XX.XX%      |XX.XX%       |
-       # | Recall              | XX.XX%        | XX.XX%        | XX.XX%      |XX.XX%       |
-       # | Mean IoU            | 0.XXXX        | 0.XXXX        | 0.XXXX      |0.XXXX       |
-       # | Gap Train/Val (%)   | XX            | XX            | XX          | XX          |
-       # +---------------------+---------------+---------------+-------------+-------------+
+       # +-------------------+---------------+---------------+-------------+-------------+
+       # | Métrique          | CNN No Aug    | CNN + Aug     | YOLO11      |YOLO11 + Aug |
+       # +-------------------+---------------+---------------+-------------+-------------+
+       # | Accuracy          | XX.XX%        | XX.XX%        | XX.XX%      |XX.XX%       |
+       # | Precision         | XX.XX%        | XX.XX%        | XX.XX%      |XX.XX%       |
+       # | Recall            | XX.XX%        | XX.XX%        | XX.XX%      |XX.XX%       |
+       # | Mean IoU          | 0.XXXX        | 0.XXXX        | 0.XXXX      |0.XXXX       |
+       # | Gap Train/Val (%) | XX            | XX            | XX          | XX          |
+       # +-------------------+---------------+---------------+-------------+-------------+
 
 
 **Questions Partie D :**
@@ -382,11 +385,9 @@ Dans cet exercice, vous allez créer un détecteur capable de distinguer deux ob
 
        # data_yolo_multiclass/dataset.yaml
        path: /chemin/absolu/vers/data_yolo_multiclass
-       train: images/train
-       val: images/val
-       test: images/test
-       
-       nc: 2
+       train: train.txt
+       val: val.txt
+       test: test.txt
        names: ['label1', 'label2']
 
 .. step::
@@ -500,7 +501,7 @@ Cet exercice propose de visualiser et analyser les résultats de détection de v
             # TODO: Cas 1 : faux positifs (détection sur une image sans objet)
             # TODO: Cas 2 : faux négatifs (objet non détecté)
             # TODO: Cas 3 : mauvaise localisation (objet détecté, mais IoU < 0.5)
-            # TODO: Si un cas n'a aucun exemple, l'écrire dans sa ligne au lieu de laisser des cases vides
+            # TODO: Si un cas n'a aucun exemple, l'écrire dans sa ligne (pas de case vide)
             pass
 
 .. step::
@@ -562,10 +563,12 @@ Dans cet exercice, vous allez mesurer l'effet des augmentations appliquées par 
        model = YOLO('yolo11n.pt')
        results = model.train(
            data='data_yolo_multiclass/dataset.yaml',            # YAML de l'exercice 2
-           epochs=50, imgsz=224, batch=4, patience=20,     # ADAPTEZ : les mêmes valeurs que dans l'exercice 2
+           # ADAPTEZ : les mêmes valeurs que dans l'exercice 2
+           epochs=50, imgsz=224, batch=4, patience=20,
            project='runs/detect',
            name='yolo11_multiclass_no_aug',
-           mosaic=0, fliplr=0, hsv_h=0, hsv_s=0, hsv_v=0, translate=0, scale=0   # augmentations désactivées
+           # augmentations désactivées
+           mosaic=0, fliplr=0, hsv_h=0, hsv_s=0, hsv_v=0, translate=0, scale=0
        )
 
 .. step::
@@ -673,17 +676,18 @@ Comprendre les bases de la détection vidéo et mesurer les performances en temp
        import time
 
        def detect_on_video(model_path, video_path, output_path, conf_threshold=0.5):
-           """Détecte les objets sur chaque frame, sauvegarde la vidéo et renvoie les stats."""
+           """Détecte les objets par frame, sauvegarde la vidéo et renvoie les stats."""
            # TODO: Charger le modèle YOLO
            # TODO: Ouvrir la vidéo (fps, dimensions, nb_frames)
            # TODO: Créer le VideoWriter pour la sortie
            # TODO: Boucle sur les frames :
            #   - Lire la frame
-           #   - La cropper au centre et la redimensionner comme vos images d'entraînement (section 2.5)
+           #   - Cropper au centre et redimensionner comme à l'entraînement (section 2.5)
            #   - Mesurer le temps de la prédiction YOLO
            #   - Dessiner les détections + infos (numéro de frame, FPS)
            #   - Sauvegarder la frame
-           # TODO: Libérer les ressources, afficher et renvoyer les stats (nombre de détections et temps de chaque frame)
+           # TODO: Libérer les ressources, afficher et renvoyer les stats
+           #       (nombre de détections et temps de chaque frame)
            pass
 
 .. step::
@@ -767,6 +771,9 @@ Comprendre les bases de la détection vidéo et mesurer les performances en temp
     .. code-block:: python
 
         from ultralytics import YOLO
-        model = YOLO('runs/detect/yolo11_my_object/weights/best.pt')   # ADAPTEZ le chemin (section 8.3)
-        for result in model.track(source='video.mp4', stream=True):    # stream=True : une frame à la fois, sans tout garder en mémoire
-            print(result.boxes.id)                                     # identifiants des objets suivis (None si aucun)
+        # ADAPTEZ le chemin (section 8.3)
+        model = YOLO('runs/detect/yolo11_my_object/weights/best.pt')
+        # stream=True : une frame à la fois, sans tout garder en mémoire
+        for result in model.track(source='video.mp4', stream=True):
+            # identifiants des objets suivis (None si aucun)
+            print(result.boxes.id)

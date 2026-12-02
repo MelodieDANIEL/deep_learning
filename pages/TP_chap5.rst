@@ -100,7 +100,8 @@ On va travailler avec les données MNIST :
             import matplotlib.pyplot as plt
             
             # Fonction pour afficher des exemples de prédictions
-            def visualize_predictions(images, labels, predictions, model_name, num_examples=5, correct=True):
+            def visualize_predictions(images, labels, predictions, model_name,
+                                      num_examples=5, correct=True):
                 """
                 Affiche des exemples de prédictions correctes ou incorrectes
                 
@@ -110,7 +111,7 @@ On va travailler avec les données MNIST :
                     predictions: prédictions du modèle
                     model_name: nom du modèle (pour le titre)
                     num_examples: nombre d'exemples à afficher
-                    correct: True pour afficher les prédictions correctes, False pour les incorrectes
+                    correct: True pour les prédictions correctes, False sinon
                 """
                 # Trouver les indices selon le critère
                 if correct:
@@ -132,16 +133,17 @@ On va travailler avec les données MNIST :
                 for i in range(min(num_examples, len(indices))):
                     idx = indices[i]
                     axes[i].imshow(images[idx].squeeze(), cmap='gray')
-                    axes[i].set_title(f'Vrai : {labels[idx]}\nPrédit : {predictions[idx]}', 
-                                    color=title_color, fontweight='bold')
+                    axes[i].set_title(
+                        f'Vrai : {labels[idx]}\nPrédit : {predictions[idx]}',
+                        color=title_color, fontweight='bold')
                     axes[i].axis('off')
                 
                 plt.tight_layout()
                 plt.show()
             
             # Utilisation après évaluation :
-            # visualize_predictions(mlp_images, mlp_labels, mlp_preds, "MLP", correct=True)
-            # visualize_predictions(mlp_images, mlp_labels, mlp_preds, "MLP", correct=False)
+            # visualize_predictions(mlp_images, mlp_labels, mlp_preds, "MLP",
+            #                       correct=True)  # puis avec correct=False
 
 
 **Résultat attendu :** 
@@ -166,7 +168,7 @@ On travaille sur une image synthétique : un carré blanc sur fond noir.
     import torch
     import matplotlib.pyplot as plt
 
-    # Image 28×28 en niveaux de gris, de forme (1, 1, 28, 28) : un carré blanc sur fond noir
+    # Image 28×28 en niveaux de gris, forme (1, 1, 28, 28) : carré blanc sur fond noir
     carre = torch.zeros(1, 1, 28, 28)
     carre[0, 0, 10:18, 10:18] = 1.0
 
@@ -457,13 +459,14 @@ Cet exercice propose de visualiser ce que les filtres convolutifs ont appris apr
         class SimpleCNN(nn.Module):
             def __init__(self):
                 super().__init__()
+                # couches n°0 à n°5, dans l'ordre : model.convolutions[0] à [5]
                 self.convolutions = nn.Sequential(
-                    nn.Conv2d(1, 16, kernel_size=3, padding=1),   # couche n°0 : [batch, 16, 28, 28]
-                    nn.ReLU(),                                    # couche n°1
-                    nn.MaxPool2d(2),                              # couche n°2 : [batch, 16, 14, 14]
-                    nn.Conv2d(16, 32, kernel_size=3, padding=1),  # couche n°3 : [batch, 32, 14, 14]
-                    nn.ReLU(),                                    # couche n°4
-                    nn.MaxPool2d(2),                              # couche n°5 : [batch, 32, 7, 7]
+                    nn.Conv2d(1, 16, kernel_size=3, padding=1),   # [batch, 16, 28, 28]
+                    nn.ReLU(),
+                    nn.MaxPool2d(2),                              # [batch, 16, 14, 14]
+                    nn.Conv2d(16, 32, kernel_size=3, padding=1),  # [batch, 32, 14, 14]
+                    nn.ReLU(),
+                    nn.MaxPool2d(2),                              # [batch, 32, 7, 7]
                 )
                 self.classification = nn.Sequential(
                     nn.Flatten(),
@@ -480,7 +483,8 @@ Cet exercice propose de visualiser ce que les filtres convolutifs ont appris apr
 
     .. code-block:: python
     
-        filtres = model.convolutions[0].weight.detach().cpu()  # première couche convolutive : forme [16, 1, 3, 3] (.detach() : sans gradient, .cpu() : pour Matplotlib)
+        # première couche convolutive (.detach() : sans gradient, .cpu() pour Matplotlib)
+        filtres = model.convolutions[0].weight.detach().cpu()  # forme [16, 1, 3, 3]
 
 .. step::
     3) Visualiser les 16 filtres $$3×3$$ de la première couche sur une grille $$4×4$$
@@ -581,7 +585,7 @@ Dans cet exercice, vous allez utiliser un modèle pré-entraîné (ResNet18) et 
         model_scratch = models.resnet18(weights=None)
         model_scratch.fc = nn.Linear(model_scratch.fc.in_features, 10)
         
-        # Modèle B : poids appris sur ImageNet (téléchargés automatiquement la première fois)
+        # Modèle B : poids appris sur ImageNet (téléchargés automatiquement la 1re fois)
         model_transfer = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
         # Geler toutes les couches
         for param in model_transfer.parameters():
@@ -801,12 +805,13 @@ Dans cet exercice, vous allez implémenter un système complet d'entraînement a
         
             from torch.optim.lr_scheduler import ReduceLROnPlateau
             
-            # Divise le learning rate par 2 si la validation loss ne baisse plus pendant 3 epochs
+            # Divise le learning rate par 2 si la validation loss stagne pendant 3 epochs
             scheduler = ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=3)
             
             # Dans la boucle d'entraînement, après validation :
             scheduler.step(val_loss)
-            lr = optimizer.param_groups[0]['lr']   # learning rate actuel (à stocker pour repérer quand il change)
+            # learning rate actuel (à stocker pour repérer quand il change)
+            lr = optimizer.param_groups[0]['lr']
 
         **Pour la question 12 :** relisez la section 5.1 du cours.
 

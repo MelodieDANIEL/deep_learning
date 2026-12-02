@@ -81,7 +81,8 @@ On peut donc créer une image « à la main » avec un simple tableau NumPy :
    print(smiley[1, 2])   # 0   -> pixel de la ligne 1, colonne 2 : noir (un œil)
    print(smiley[3, 3])   # 128 -> pixel de la ligne 3, colonne 3 : gris (le nez)
 
-   plt.imshow(smiley, cmap='gray', vmin=0, vmax=255)   # cmap='gray' : affichage en niveaux de gris
+   # cmap='gray' : affichage en niveaux de gris
+   plt.imshow(smiley, cmap='gray', vmin=0, vmax=255)
    plt.colorbar()
    plt.show()
 
@@ -128,12 +129,13 @@ Une image RGB est donc composée de **3 images en niveaux de gris superposées**
 
 .. code-block:: python
 
-   img = np.zeros((100, 400, 3), dtype=np.uint8)   # 100 lignes, 400 colonnes, 3 canaux : image noire
+   # 100 lignes, 400 colonnes, 3 canaux : image noire
+   img = np.zeros((100, 400, 3), dtype=np.uint8)
 
    couleurs = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0],
                [255, 0, 255], [0, 255, 255], [255, 255, 255], [0, 0, 0]]
    for i, c in enumerate(couleurs):
-       img[:, i*50:(i+1)*50] = c                  # colonnes i*50 à (i+1)*50 : couleur c
+       img[:, i*50:(i+1)*50] = c  # colonnes i*50 à (i+1)*50 : couleur c
 
    print(img.shape)        # (100, 400, 3)
    print(img[50, 175])     # [255 255   0] -> un pixel de la 4e bande : jaune
@@ -195,8 +197,8 @@ Les valeurs des pixels peuvent être stockées de deux façons :
    .. code-block:: python
 
       x = np.array([200, 250], dtype=np.uint8)
-      print(x + 100)                       # [44 94]      ❌ 300 devient 44 et 350 devient 94 !
-      print(x.astype(np.float32) + 100)    # [300. 350.]  ✅ on convertit d'abord en float
+      print(x + 100)                     # [44 94]      ❌ 300 -> 44, 350 -> 94
+      print(x.astype(np.float32) + 100)  # [300. 350.]  ✅ d'abord converti en float
 
    **Bonne pratique** : convertir l'image en ``float32`` avant de faire des calculs, puis revenir en ``uint8`` (après avoir borné les valeurs entre 0 et 255) si besoin.
 
@@ -235,19 +237,20 @@ En Deep Learning, on utilise presque toujours **RGB** : c'est le format des fich
    from PIL import Image
    import numpy as np
 
-   img_pil = Image.open('ballon.jpg')     # charger l'image
-   print(img_pil.size)                    # (644, 482)  ⚠️ (largeur, hauteur) avec PIL !
-   print(img_pil.mode)                    # RGB -> 3 canaux ('L' = niveaux de gris, 'RGBA' = avec transparence)
+   img_pil = Image.open('ballon.jpg')   # charger l'image
+   print(img_pil.size)                  # (644, 482)  ⚠️ (largeur, hauteur) avec PIL !
+   # RGB -> 3 canaux ('L' = niveaux de gris, 'RGBA' = avec transparence)
+   print(img_pil.mode)
 
-   img_gris = img_pil.convert('L')        # conversion en niveaux de gris
-   img_gris.save('ballon_gris.png')       # sauvegarder : le format est déduit de l'extension
+   img_gris = img_pil.convert('L')      # conversion en niveaux de gris
+   img_gris.save('ballon_gris.png')     # sauvegarder (format déduit de l'extension)
 
-   img_np = np.array(img_pil)             # conversion PIL -> NumPy
-   print(img_np.shape, img_np.dtype)      # (482, 644, 3) uint8 -> (hauteur, largeur, canaux)
+   img_np = np.array(img_pil)           # conversion PIL -> NumPy
+   print(img_np.shape, img_np.dtype)    # (482, 644, 3) uint8 -> (H, W, C)
 
-   img_pil2 = Image.fromarray(img_np)     # conversion NumPy -> PIL (le tableau doit être en uint8)
-   print(type(img_pil2))                  # <class 'PIL.Image.Image'> -> on retrouve une image PIL
-   print(img_pil2.size, img_pil2.mode)    # (644, 482) RGB -> à nouveau (largeur, hauteur)
+   img_pil2 = Image.fromarray(img_np)   # conversion NumPy -> PIL (uint8 obligatoire)
+   print(type(img_pil2))                # <class 'PIL.Image.Image'> -> une image PIL
+   print(img_pil2.size, img_pil2.mode)  # (644, 482) RGB -> encore (largeur, hauteur)
 
 .. warning::
 
@@ -280,10 +283,10 @@ Matplotlib permet aussi de charger une image directement sous forme de tableau N
 
    .. code-block:: python
 
-      img_jpg = plt.imread('ballon.jpg')
-      img_png = plt.imread('ballon_gris.png')
-      print(img_jpg.dtype, img_jpg.max())    # uint8 250         -> JPEG : entiers entre 0 et 255
-      print(img_png.dtype, img_png.max())    # float32 0.9529412 -> PNG : réels entre 0 et 1
+      img_jpg = plt.imread('ballon.jpg')         # JPEG : entiers de 0 à 255
+      img_png = plt.imread('ballon_gris.png')    # PNG : réels de 0 à 1
+      print(img_jpg.dtype, img_jpg.max())        # uint8 250
+      print(img_png.dtype, img_png.max())        # float32 0.9529412
 
    Vérifiez donc toujours le ``dtype`` et les valeurs min/max d'une image après l'avoir chargée.
 
@@ -297,9 +300,9 @@ Lorsque le tableau n'a que 2 dimensions $$(H, W)$$, ``plt.imshow`` utilise par d
 
    gris = np.array(Image.open('ballon.jpg').convert('L'))   # (482, 644)
 
-   plt.imshow(gris)                                   # ❌ fausses couleurs (palette viridis)
+   plt.imshow(gris)                                 # ❌ fausses couleurs (viridis)
    plt.show()
-   plt.imshow(gris, cmap='gray', vmin=0, vmax=255)    # ✅ 0 = noir et 255 = blanc
+   plt.imshow(gris, cmap='gray', vmin=0, vmax=255)  # ✅ 0 = noir et 255 = blanc
    plt.show()
 
 .. slide::
@@ -318,15 +321,18 @@ Pour donner une image à un réseau de neurones, il faut la convertir en **tense
    # Méthode 1 : NumPy -> PyTorch, puis réordonner les dimensions
    img_np = np.array(Image.open('ballon.jpg'))            # (482, 644, 3) uint8
    img_t = torch.from_numpy(img_np).permute(2, 0, 1)      # (H, W, C) -> (C, H, W)
-   print(img_t.shape, img_t.dtype)                        # torch.Size([3, 482, 644]) torch.uint8
+   # torch.Size([3, 482, 644]) torch.uint8
+   print(img_t.shape, img_t.dtype)
 
    # Méthode 2 : lecture directe en tenseur
    img_t = read_image('ballon.jpg')
-   print(img_t.shape, img_t.dtype)                        # torch.Size([3, 482, 644]) torch.uint8
+   # torch.Size([3, 482, 644]) torch.uint8
+   print(img_t.shape, img_t.dtype)
 
-   # Méthode 3 : avec ToTensor (la plus utilisée dans les Datasets, voir chapitres 3 et 5)
+   # Méthode 3 : ToTensor (la plus utilisée dans les Datasets, voir chapitres 3 et 5)
    img_t = transforms.ToTensor()(Image.open('ballon.jpg'))
-   print(img_t.shape, img_t.dtype, img_t.max())           # torch.Size([3, 482, 644]) torch.float32 tensor(0.9804)
+   # torch.Size([3, 482, 644]) torch.float32 tensor(0.9804)
+   print(img_t.shape, img_t.dtype, img_t.max())
 
 ``transforms.ToTensor()`` fait trois choses à la fois :
 
@@ -340,7 +346,8 @@ Pour **afficher** un tenseur PyTorch avec Matplotlib, il faut revenir au format 
 
 .. code-block:: python
 
-   # plt.imshow(img_t)                  # ❌ TypeError: Invalid shape (3, 482, 644) for image data
+   # ❌ TypeError: Invalid shape (3, 482, 644) for image data
+   # plt.imshow(img_t)
    plt.imshow(img_t.permute(1, 2, 0))   # ✅ (C, H, W) -> (H, W, C)
    plt.show()
 
@@ -444,17 +451,17 @@ Une image étant un tableau $$(H, W, C)$$, le slicing permet de **recadrer**, de
 
    img = np.array(Image.open('ballon.jpg'))   # (482, 644, 3)
 
-   ballon = img[95:205, 405:520]   # lignes 95 à 204 et colonnes 405 à 519, tous les canaux
-   print(ballon.shape)              # (110, 115, 3)
+   ballon = img[95:205, 405:520]   # lignes 95 à 204 et colonnes 405 à 519, 3 canaux
+   print(ballon.shape)             # (110, 115, 3)
 
-   rouge = img[:, :, 0]             # canal rouge uniquement
-   print(rouge.shape)               # (482, 644) -> une image en niveaux de gris
+   rouge = img[:, :, 0]            # canal rouge uniquement
+   print(rouge.shape)              # (482, 644) -> une image en niveaux de gris
 
-   petite = img[::8, ::8]           # une ligne sur 8 et une colonne sur 8
-   print(petite.shape)              # (61, 81, 3) -> image 8 fois plus petite
+   petite = img[::8, ::8]          # une ligne sur 8 et une colonne sur 8
+   print(petite.shape)             # (61, 81, 3) -> image 8 fois plus petite
 
-   miroir_h = img[:, ::-1]          # colonnes dans l'ordre inverse : miroir horizontal
-   miroir_v = img[::-1, :]          # lignes dans l'ordre inverse : miroir vertical
+   miroir_h = img[:, ::-1]         # colonnes dans l'ordre inverse : miroir horizontal
+   miroir_v = img[::-1, :]         # lignes dans l'ordre inverse : miroir vertical
 
 💡 Les dimensions qui ne sont pas précisées à la fin sont prises **en entier** : ``img[95:205, 405:520]`` est équivalent à ``img[95:205, 405:520, :]``, c'est pourquoi ``ballon`` garde ses 3 canaux. En revanche, pour choisir un canal (la 3ème dimension), il faut écrire ``:`` pour les deux dimensions qui le précèdent : ``img[:, :, 0]``.
 
@@ -467,7 +474,8 @@ Pour visualiser le résultat, on affiche les 6 images dans une même figure avec
    axes[0, 0].set_title('img (originale)')
    axes[0, 1].imshow(ballon)
    axes[0, 1].set_title('ballon (recadrage)')
-   axes[0, 2].imshow(rouge, cmap='gray', vmin=0, vmax=255)   # 1 seul canal -> niveaux de gris
+   # 1 seul canal -> niveaux de gris
+   axes[0, 2].imshow(rouge, cmap='gray', vmin=0, vmax=255)
    axes[0, 2].set_title('rouge (canal R)')
    axes[1, 0].imshow(petite)
    axes[1, 0].set_title('petite (1 pixel sur 8)')
@@ -497,18 +505,18 @@ Pour visualiser le résultat, on affiche les 6 images dans une même figure avec
 .. code-block:: python
 
    img = np.array(Image.open('ballon.jpg'))
-   print(img[150, 460])                        # [232 232 230] -> un pixel blanc du ballon
+   print(img[150, 460])                    # [232 232 230] -> un pixel blanc du ballon
 
-   ballon = img[95:205, 405:520]               # vue : ballon partage ses pixels avec img
-   ballon[:] = 0                               # ⚠️ met aussi à zéro cette zone dans img !
-   print(img[150, 460])                        # [0 0 0] -> img a été modifiée
+   ballon = img[95:205, 405:520]           # vue : ballon partage ses pixels avec img
+   ballon[:] = 0                           # ⚠️ met aussi à zéro cette zone dans img !
+   print(img[150, 460])                    # [0 0 0] -> img a été modifiée
 
    img2 = np.array(Image.open('ballon.jpg'))
-   ballon2 = img2[95:205, 405:520].copy()      # ✅ vraie copie (.clone() en PyTorch)
-   ballon2[:] = 0                              # seule la copie est modifiée
-   print(img2[150, 460])                       # [232 232 230] -> img2 est intacte
+   ballon2 = img2[95:205, 405:520].copy()  # ✅ vraie copie (.clone() en PyTorch)
+   ballon2[:] = 0                          # seule la copie est modifiée
+   print(img2[150, 460])                   # [232 232 230] -> img2 est intacte
 
-   fig, axes = plt.subplots(1, 2, figsize=(12, 4))   # 1 seule ligne -> axes[0] et axes[1]
+   fig, axes = plt.subplots(1, 2, figsize=(12, 4))   # 1 ligne -> axes[0] et axes[1]
    axes[0].imshow(img)
    axes[0].set_title('img après ballon[:] = 0 (vue)')
    axes[1].imshow(img2)
@@ -531,16 +539,18 @@ Dans une image **RGBA**, le 4e canal (indice 3) code la **transparence** de chaq
 
 .. code-block:: python
 
-   img_rgba = np.array(Image.open('ballon.jpg').convert('RGBA'))   # ajoute un 4e canal : alpha
-   print(img_rgba.shape)         # (482, 644, 4)
-   print(img_rgba[100, 100])     # [ 49  61  41 255] -> alpha = 255 : pixel totalement opaque
+   # ajoute un 4e canal : alpha
+   img_rgba = np.array(Image.open('ballon.jpg').convert('RGBA'))
+   print(img_rgba.shape)       # (482, 644, 4)
+   print(img_rgba[100, 100])   # [ 49  61  41 255] -> alpha = 255 : totalement opaque
 
-   img_rgba[:, :322, 3] = 60     # la moitié gauche devient presque transparente
+   img_rgba[:, :322, 3] = 60   # la moitié gauche devient presque transparente
 
    plt.imshow(img_rgba)
    plt.show()
 
-   Image.fromarray(img_rgba).save('ballon_transparent.png')   # ⚠️ le JPEG ne gère pas la transparence : utilisez PNG
+   # ⚠️ le JPEG ne gère pas la transparence : utilisez PNG
+   Image.fromarray(img_rgba).save('ballon_transparent.png')
 
 ⚠️ Avec ``plt.imread`` sur un fichier PNG, toutes les valeurs (y compris alpha) sont des réels entre 0 et 1 : alpha vaut alors 0 (transparent) à 1 (opaque).
 
@@ -560,8 +570,10 @@ Avec deux boucles et du slicing :
    H, W, C = img.shape                        # H = 482, W = 644, C = 3
 
    patchs = []
-   for y in range(0, H - taille + 1, taille):        # range(0, 323, 160) -> y = 0, 160, 320
-       for x in range(0, W - taille + 1, taille):    # range(0, 485, 160) -> x = 0, 160, 320, 480
+   # range(0, 323, 160) -> y = 0, 160, 320
+   for y in range(0, H - taille + 1, taille):
+       # range(0, 485, 160) -> x = 0, 160, 320, 480
+       for x in range(0, W - taille + 1, taille):
            patchs.append(img[y:y+taille, x:x+taille])
 
    print(len(patchs))        # 12 -> 3 lignes × 4 colonnes de patchs

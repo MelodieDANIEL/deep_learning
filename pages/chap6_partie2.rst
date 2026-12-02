@@ -62,7 +62,7 @@ Dans l'exemple, l'entrée $$224×224$$ est réduite **4 fois** par MaxPool(2) : 
        def __init__(self):
            super().__init__()
 
-           # Bloc convolutions (backbone) : Conv2D + ReLU + MaxPool, comme au chapitre 5
+           # Convolutions (backbone) : Conv2D + ReLU + MaxPool, comme au chapitre 5
            # Entrée : [batch, 3, 224, 224]
            self.convolutions = nn.Sequential(
                nn.Conv2d(3, 16, kernel_size=3, padding=1),   # [batch, 16, 224, 224]
@@ -117,7 +117,7 @@ Dans l'exemple, l'entrée $$224×224$$ est réduite **4 fois** par MaxPool(2) : 
 
    import torch.optim as optim
    # Loss simple : MSE sur les coordonnées, car c'est une régression (chapitre 2).
-   # Pour une classification, on utiliserait nn.CrossEntropyLoss (chapitre 3, section 6.1)
+   # En classification, on utiliserait nn.CrossEntropyLoss (chapitre 3, section 6.1)
    criterion = nn.MSELoss()
    optimizer = optim.Adam(simple_model.parameters(), lr=0.001)
    
@@ -164,20 +164,25 @@ Dans l'exemple, l'entrée $$224×224$$ est réduite **4 fois** par MaxPool(2) : 
 
    from torch.utils.data import DataLoader
 
-   # collate_fn dit au DataLoader comment regrouper en un batch la liste des couples (image, target) renvoyés par le Dataset.
-   # Par défaut, il empile les boîtes de toutes les images en un seul tenseur : impossible ici, car chaque image
-   # peut avoir un nombre différent de boîtes. On regroupe donc nous-mêmes les images et les boîtes à prédire :
+   # collate_fn dit au DataLoader comment regrouper en un batch la liste des couples
+   # (image, target) renvoyés par le Dataset. Par défaut, il empile toutes les boîtes
+   # en un seul tenseur : impossible ici, car le nombre de boîtes peut varier d'une
+   # image à l'autre. On regroupe donc nous-mêmes les images et les boîtes à prédire :
    def collate_fn(batch):
-       images = torch.stack([image for image, target in batch])               # [batch, 3, 224, 224]
-       boxes = prepare_single_box_target([target for image, target in batch])  # [batch, 4]
-       return images, boxes
+       images = torch.stack([image for image, target in batch])
+       boxes = prepare_single_box_target([target for image, target in batch])
+       return images, boxes  # [batch, 3, 224, 224] et [batch, 4]
 
-   train_loader = DataLoader(train_dataset, batch_size=4, shuffle=True, num_workers=2, collate_fn=collate_fn)
-   val_loader = DataLoader(val_dataset, batch_size=4, shuffle=False, num_workers=2, collate_fn=collate_fn)
+   train_loader = DataLoader(train_dataset, batch_size=4, shuffle=True, num_workers=2,
+                             collate_fn=collate_fn)
+   val_loader = DataLoader(val_dataset, batch_size=4, shuffle=False, num_workers=2,
+                           collate_fn=collate_fn)
 
    images, boxes = next(iter(train_loader))
-   print(images.shape)   # torch.Size([4, 3, 224, 224]) : 4 images (batch_size=4) de 3×224×224
-   print(boxes.shape)    # torch.Size([4, 4]) : 4 boîtes (une par image), de 4 valeurs chacune (x_center, y_center, w, h)
+   # torch.Size([4, 3, 224, 224]) : 4 images (batch_size=4) de 3×224×224
+   print(images.shape)
+   # torch.Size([4, 4]) : 4 boîtes (une par image), chacune (x_center, y_center, w, h)
+   print(boxes.shape)
 
 Comme au chapitre 5, chaque batch contient maintenant un tenseur d'images et un tenseur de cibles : ici les ``boxes``, à la place des ``labels``.
 
@@ -263,7 +268,8 @@ Comme au chapitre 5, chaque batch contient maintenant un tenseur d'images et un 
    plt.tight_layout()
    plt.show()
 
-   print(f"📊 Loss finale - Train: {history['train_loss'][-1]:.4f} | Val: {history['val_loss'][-1]:.4f}")
+   print(f"📊 Loss finale - Train: {history['train_loss'][-1]:.4f} | "
+         f"Val: {history['val_loss'][-1]:.4f}")
 
 .. slide::
 
@@ -273,6 +279,8 @@ Comme au chapitre 5, chaque batch contient maintenant un tenseur d'images et un 
 Calcul de l'**IoU moyen** (Intersection over Union) sur le test set.
 
 .. code-block:: python
+
+   import numpy as np
 
    def calculate_iou(box1, box2):
        """
@@ -387,11 +395,16 @@ Calcul de l'**IoU moyen** (Intersection over Union) sur le test set.
        print("📊 RÉSULTATS DE L'ÉVALUATION")
        print("="*60)
        print(f"\n📈 Métriques globales :")
-       print(f"   • IoU moyen            : {results['mean_iou']:.4f} ({results['mean_iou']*100:.2f}%)")
-       print(f"   • Précision            : {results['precision']:.4f} ({results['precision']*100:.2f}%)")
+       print(f"   • IoU moyen            : {results['mean_iou']:.4f} "
+             f"({results['mean_iou']*100:.2f}%)")
+       print(f"   • Précision            : {results['precision']:.4f} "
+             f"({results['precision']*100:.2f}%)")
        print(f"   • Seuil IoU            : {results['iou_threshold']}")
-       print(f"\n✅ Détections correctes  : {results['correct_detections']} / {results['total_images']}")
-       print(f"❌ Détections incorrectes : {results['total_images'] - results['correct_detections']} / {results['total_images']}")
+       print(f"\n✅ Détections correctes  : {results['correct_detections']} / "
+             f"{results['total_images']}")
+       print(f"❌ Détections incorrectes : "
+             f"{results['total_images'] - results['correct_detections']} / "
+             f"{results['total_images']}")
 
        # Distribution des IoU
        ious = results['all_ious']
@@ -405,12 +418,13 @@ Calcul de l'**IoU moyen** (Intersection over Union) sur le test set.
        print("="*60 + "\n")
 
 
-   # Charger le meilleur modèle sauvegardé (section 6.3), comme au chapitre 5 (section 6.2)
+   # Charger le meilleur modèle sauvegardé en 6.3, comme au chapitre 5 (section 6.2)
    simple_model.load_state_dict(torch.load('simple_bbox_regressor.pth'))
 
    # Évaluer sur le test set
    print("🎯 Évaluation complète du modèle sur le test set\n")
-   test_results = evaluate_all_dataset(simple_model, test_dataset, img_size=224, iou_threshold=0.5)
+   test_results = evaluate_all_dataset(simple_model, test_dataset,
+                                       img_size=224, iou_threshold=0.5)
    print_evaluation_results(test_results)
 
 .. note::
@@ -432,7 +446,8 @@ Affichage des prédictions sur une grille d'images avec GT (vert) et prédiction
 
 .. code-block:: python
 
-   def visualize_best_worst_predictions(model, dataset, results, img_size=224, num_samples=4):
+   def visualize_best_worst_predictions(model, dataset, results,
+                                        img_size=224, num_samples=4):
        """
        Affiche les meilleures et pires prédictions du modèle.
 
@@ -502,7 +517,8 @@ Affichage des prédictions sur une grille d'images avec GT (vert) et prédiction
            ax.add_patch(rect_pred)
 
            iou_val = ious[idx]
-           ax.set_title(f'IoU: {iou_val:.3f}', fontsize=12, color='green', fontweight='bold')
+           ax.set_title(f'IoU: {iou_val:.3f}', fontsize=12, color='green',
+                        fontweight='bold')
            ax.legend(loc='upper right', fontsize=8)
 
            print(f"   Image {idx}: IoU = {iou_val:.4f}")
@@ -553,7 +569,8 @@ Affichage des prédictions sur une grille d'images avec GT (vert) et prédiction
            ax.add_patch(rect_pred)
 
            iou_val = ious[idx]
-           ax.set_title(f'IoU: {iou_val:.3f}', fontsize=12, color='red', fontweight='bold')
+           ax.set_title(f'IoU: {iou_val:.3f}', fontsize=12, color='red',
+                        fontweight='bold')
            ax.legend(loc='upper right', fontsize=8)
 
            print(f"   Image {idx}: IoU = {iou_val:.4f}")
@@ -572,7 +589,8 @@ Affichage des prédictions sur une grille d'images avec GT (vert) et prédiction
 
    # Visualiser les meilleures et pires prédictions
    print("🎯 Visualisation des meilleures et pires prédictions\n")
-   visualize_best_worst_predictions(simple_model, test_dataset, test_results, num_samples=4)
+   visualize_best_worst_predictions(simple_model, test_dataset, test_results,
+                                    num_samples=4)
 
 
 .. note::
@@ -801,7 +819,8 @@ Ultralytics génère automatiquement plusieurs fichiers de résultats dans ``run
 .. code-block:: python
 
    # Afficher les résultats de l'entraînement
-   from IPython.display import Image as ImageIPython, display   # renommé pour ne pas écraser Image de PIL (Dataset, section 5.1)
+   # ImageIPython : renommé pour ne pas écraser Image de PIL (Dataset, section 5.1)
+   from IPython.display import Image as ImageIPython, display
    
    # Afficher la courbe de loss
    results_path = 'runs/detect/yolo11_coco128/results.png'
@@ -847,7 +866,8 @@ Si vous voulez entraîner sur le dataset complet après avoir testé avec COCO12
    model = YOLO('runs/detect/yolo11_coco128/weights/best.pt')
    print("✅ Modèle chargé !")
    
-   # Évaluer sur le validation set (pour COCO128, ce sont les mêmes 128 images que l'entraînement : scores optimistes)
+   # Évaluer sur le validation set (pour COCO128, ce sont les mêmes 128 images
+   # que l'entraînement : scores optimistes)
    metrics = model.val()
 
    print(f"📊 mAP@0.5: {metrics.box.map50:.3f}")
@@ -877,9 +897,12 @@ Une fois le modèle entraîné, vous pouvez l'utiliser pour détecter des objets
 
    # Prédiction sur une image
    results = model.predict(
-       source=f"{data_dict['path']}/images/train2017/000000000009.jpg",  # Une image de COCO128 (section 7.5.2), ou le chemin vers votre image, dossier, vidéo, ou URL.
-       conf=0.5,                    # Seuil de confiance minimum. Le modèle ne garde que les détections avec une confiance ≥ 50 %.
-       iou=0.45,                    # Seuil NMS (élimination des doublons). Élimine les boîtes qui se chevauchent trop (IoU > 45 %) pour éviter les doublons.
+       # Image de COCO128 (section 7.5.2), ou chemin d'image, dossier, vidéo ou URL
+       source=f"{data_dict['path']}/images/train2017/000000000009.jpg",
+       # Seuil de confiance minimum : ne garde que les détections de confiance ≥ 50 %
+       conf=0.5,
+       # Seuil NMS : élimine les doublons, boîtes qui se chevauchent trop (IoU > 45 %)
+       iou=0.45,
        show=False,                  # Ne pas afficher automatiquement
        save=False                   # Ne pas sauvegarder automatiquement
    )
@@ -915,11 +938,14 @@ Une fois le modèle entraîné, vous pouvez l'utiliser pour détecter des objets
    from matplotlib import pyplot as plt
    
    # Ultralytics dessine automatiquement les boîtes avec labels
-   # La méthode ``result.plot()`` dessine automatiquement : les boîtes englobantes avec couleurs par classe, les noms des classes et les scores de confiance.
-   img_with_boxes = result.plot()  # Image numpy avec boîtes dessinées, en BGR comme les images d'OpenCV (canaux bleu, vert, rouge)
+   # La méthode result.plot() dessine automatiquement : les boîtes englobantes avec
+   # couleurs par classe, les noms des classes et les scores de confiance.
+   # Image numpy avec boîtes dessinées, en BGR (canaux bleu, vert, rouge) comme OpenCV
+   img_with_boxes = result.plot()
 
    plt.figure(figsize=(12, 8))
-   plt.imshow(img_with_boxes[:, :, ::-1])  # ::-1 inverse l'ordre des canaux : BGR -> RGB, l'ordre attendu par matplotlib
+   # ::-1 inverse l'ordre des canaux : BGR -> RGB, l'ordre attendu par matplotlib
+   plt.imshow(img_with_boxes[:, :, ::-1])
    plt.axis('off')
    plt.title(f'{len(boxes)} objets détectés')
    # L'image s'affiche automatiquement dans le notebook
@@ -932,7 +958,8 @@ Une fois le modèle entraîné, vous pouvez l'utiliser pour détecter des objets
 
    # Prédire sur un dossier
    results = model.predict(
-       source=f"{data_dict['path']}/images/train2017",   # dossier des images de COCO128 (section 7.5.2)
+       # dossier des images de COCO128 (section 7.5.2)
+       source=f"{data_dict['path']}/images/train2017",
        conf=0.5,
        save=True,            # Sauvegarder les images annotées
        project='runs/detect',
@@ -961,236 +988,80 @@ Maintenant, entraînons **YOLO** sur le même dataset personnalisé que vous ave
 8.1. Préparer le dataset pour l'entraînement YOLO
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Contrairement à ``SimpleBBoxRegressor`` qui charge les données via PyTorch Dataset, **YOLO (Ultralytics)** utilise une structure de dossiers spécifique. Nous allons organiser le dataset existant pour YOLO tout en **conservant exactement le même split** que ``SimpleBBoxRegressor``.
-
-**8.1.1. Structure requise par YOLO**
-
-YOLO attend cette organisation :
+L'export Label Studio (section 4.2) est déjà au format YOLO, mais il n'est pas découpé en train/val/test. Pour tester YOLO sur **exactement les mêmes images** que ``SimpleBBoxRegressor``, on écrit dans un fichier texte la liste des images de chaque partie du découpage ``train_dataset``, ``val_dataset`` et ``test_dataset``, créé dans la `section 5.2 de la partie 1 <chap6_partie1.html#decoupage-dataset>`_ :
 
 .. code-block:: text
 
-   data_yolo/
+   dataset_yolo/          # export Label Studio (section 4.2)
    ├── images/
-   │   ├── train/           # Images d'entraînement
-   │   ├── val/             # Images de validation
-   │   └── test/            # Images de test
    ├── labels/
-   │   ├── train/           # Labels d'entraînement (.txt)
-   │   ├── val/             # Labels de validation (.txt)
-   │   └── test/            # Labels de test (.txt)
-   └── dataset.yaml         # Fichier de configuration
-
-.. slide::
-
-**8.1.2. Script pour réorganiser le dataset**
-
-Créons une fonction qui réutilise **le même split** que ``SimpleBBoxRegressor`` :
+   ├── classes.txt
+   ├── notes.json
+   ├── train.txt          # à créer : chemins des images d'entraînement
+   ├── val.txt            # à créer : chemins des images de validation
+   └── test.txt           # à créer : chemins des images de test
 
 .. code-block:: python
 
-   import torch
-   import shutil
    from pathlib import Path
-   from torch.utils.data import random_split
 
-   def prepare_yolo_from_existing_dataset(
-       images_dir, 
-       labels_dir, 
-       classes_file,
-       output_dir='data_yolo',
-       seed=42,
-       proportions=[0.70, 0.15, 0.15]
-   ):
-       """
-       Réorganise un dataset YOLO existant pour l'entraînement YOLO Ultralytics.
-       Utilise le MÊME split que SimpleBBoxRegressor (seed=42).
-       
-       Args:
-           images_dir: Dossier contenant toutes les images (ex: 'dataset_yolo/images')
-           labels_dir: Dossier contenant tous les labels .txt (ex: 'dataset_yolo/labels')
-           classes_file: Fichier classes.txt (ex: 'dataset_yolo/classes.txt')
-           output_dir: Dossier de sortie pour la structure YOLO (défaut: 'data_yolo')
-           seed: Seed pour reproductibilité (défaut: 42, MÊME que SimpleBBoxRegressor)
-           proportions: proportions train/val/test (défaut: [0.70, 0.15, 0.15], MÊMES que section 5.2)
-       
-       Returns:
-           Path vers le dossier output_dir, liste des classes
-       """
-       images_dir = Path(images_dir)
-       labels_dir = Path(labels_dir)
-       output_dir = Path(output_dir)
-       classes_file = Path(classes_file)
-       
-       print(f"🔄 Préparation du dataset YOLO depuis : {images_dir}")
-       
-       # 1. Créer la structure de dossiers pour YOLO
-       for split in ['train', 'val', 'test']:
-           (output_dir / 'images' / split).mkdir(parents=True, exist_ok=True)
-           (output_dir / 'labels' / split).mkdir(parents=True, exist_ok=True)
-       
-       # 2. Récupérer toutes les images
-       image_files = sorted(list(images_dir.glob('*.jpg')) + 
-                           list(images_dir.glob('*.jpeg')) + 
-                           list(images_dir.glob('*.png')))
-       
-       print(f"📁 {len(image_files)} images trouvées")
-       
-       if len(image_files) == 0:
-           print("❌ Aucune image trouvée ! Vérifiez le chemin.")
-           return None, []
-       
-       # 3. Créer le MÊME split que SimpleBBoxRegressor (mêmes proportions et même graine qu'en section 5.2)
-       train_indices, val_indices, test_indices = random_split(
-           range(len(image_files)),
-           proportions,
-           generator=torch.Generator().manual_seed(seed)
-       )
-       
-       print(f"📊 Split (seed={seed}) : {len(train_indices)} train, {len(val_indices)} val, {len(test_indices)} test")
-       
-       # 4. Copier les fichiers dans les bons dossiers
-       splits = {
-           'train': train_indices.indices,
-           'val': val_indices.indices,
-           'test': test_indices.indices
-       }
-       
-       for split_name, indices in splits.items():
-           print(f"\n📂 Préparation du split '{split_name}'...")
-           
-           copied_count = 0
-           for idx in indices:
-               img_file = image_files[idx]
-               label_file = labels_dir / f"{img_file.stem}.txt"
-               
-               # Copier l'image
-               dest_img = output_dir / 'images' / split_name / img_file.name
-               shutil.copy(img_file, dest_img)
-               
-               # Copier le label correspondant (si existe)
-               if label_file.exists():
-                   dest_label = output_dir / 'labels' / split_name / label_file.name
-                   shutil.copy(label_file, dest_label)
-                   copied_count += 1
-               else:
-                   print(f"   ⚠️  Label manquant pour : {img_file.name}")
-           
-           print(f"   ✅ {copied_count} images + labels copiés")
-       
-       # 5. Copier le fichier classes.txt à la racine
-       shutil.copy(classes_file, output_dir / 'classes.txt')
-       
-       # 6. Charger les classes pour le fichier YAML
-       with open(classes_file, 'r') as f:
-           classes = [line.strip() for line in f.readlines()]
-       
-       print(f"\n📋 Classes ({len(classes)}) : {classes}")
-       
-       print(f"\n✅ Dataset YOLO préparé dans : {output_dir}")
-       print(f"   Structure : images/{{train,val,test}} + labels/{{train,val,test}}")
-       
-       return output_dir, classes
+   dataset_dir = Path('dataset_yolo').absolute()   # ADAPTEZ : export Label Studio
 
+   # Découpage de la section 5.2
+   splits = {'train': train_dataset, 'val': val_dataset, 'test': test_dataset}
 
-   # 🎯 UTILISATION
-   # Adapter ces chemins selon votre export Label Studio
-   output_path, classes = prepare_yolo_from_existing_dataset(
-       images_dir='dataset_yolo/images',      # ADAPTEZ : Dossier des images exportées
-       labels_dir='dataset_yolo/labels',      # ADAPTEZ : Dossier des labels exportés
-       classes_file='dataset_yolo/classes.txt',  # ADAPTEZ : Fichier classes.txt
-       output_dir='data_yolo',                # Dossier de sortie
-       seed=42                                # MÊME seed que SimpleBBoxRegressor
-   )
+   for name, subset in splits.items():
+       with open(dataset_dir / f'{name}.txt', 'w') as f:
+           # subset.indices : indices des images de cette partie dans full_dataset
+           # full_dataset.image_files : noms des images (section 5.1)
+           for idx in subset.indices:
+               f.write(f"{dataset_dir / 'images' / full_dataset.image_files[idx]}\n")
+       print(f"✅ {name}.txt : {len(subset)} images")
 
-.. note::
+Exemple de ``train.txt`` obtenu (une image par ligne) :
 
-   💡 **Pourquoi seed=42 ?**
-   
-   - ✅ **Même split** que SimpleBBoxRegressor 
-   - ✅ **Comparaison équitable** : YOLO et SimpleBBoxRegressor testés sur **exactement les mêmes images**
-   - ✅ Les images du test set sont identiques pour les deux modèles
+.. code-block:: text
+
+   /chemin/absolu/vers/dataset_yolo/images/frame_00026.jpg
+   /chemin/absolu/vers/dataset_yolo/images/frame_00031.jpg
+   /chemin/absolu/vers/dataset_yolo/images/frame_00004.jpg
+   ...
+
+💡 ``train.txt``, ``val.txt`` et ``test.txt`` ne listent que les **images**. YOLO en déduit seul le fichier label de chaque image : il remplace ``images`` par ``labels`` dans le chemin et l'extension par ``.txt`` (``images/frame_00001.jpg`` → ``labels/frame_00001.txt``).
 
 .. slide::
 
 8.2. Créer le fichier de configuration YAML
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-YOLO nécessite un fichier YAML décrivant l'organisation du dataset. Créons-le automatiquement :
+YOLO a besoin d'un fichier YAML qui indique où trouver les images et les noms des classes :
 
 .. code-block:: python
 
    import yaml
-   from pathlib import Path
 
-   def create_yolo_yaml(output_dir, classes, yaml_filename='dataset.yaml'):
-       """
-       Crée le fichier YAML de configuration pour YOLO.
-       
-       Args:
-           output_dir: Dossier racine du dataset YOLO (ex: 'data_yolo')
-           classes: Liste des noms de classes (ex: ['cube', 'bouteille'])
-           yaml_filename: Nom du fichier YAML (défaut: 'dataset.yaml')
-       
-       Returns:
-           Path vers le fichier YAML créé
-       """
-       output_dir = Path(output_dir)
-       yaml_path = output_dir / yaml_filename
-       
-       # Configuration YOLO avec chemins relatifs
-       config = {
-           'path': str(output_dir.absolute()),  # Chemin absolu vers la racine
-           'train': 'images/train',             # Chemin relatif vers images train
-           'val': 'images/val',                 # Chemin relatif vers images val
-           'test': 'images/test',               # Chemin relatif vers images test
-           
-           'nc': len(classes),                  # Nombre de classes
-           'names': classes                     # Noms des classes
-       }
-       
-       # Écrire le fichier YAML
-       with open(yaml_path, 'w') as f:
-           yaml.dump(config, f, default_flow_style=False, sort_keys=False)
-       
-       print(f"\n✅ Fichier YAML créé : {yaml_path}")
-       print(f"   Contenu :")
-       print(f"      - path: {config['path']}")
-       print(f"      - train: {config['train']}")
-       print(f"      - val: {config['val']}")
-       print(f"      - test: {config['test']}")
-       print(f"      - nc: {config['nc']}")
-       print(f"      - names: {config['names']}")
-       
-       return yaml_path
+   config = {
+       'path': str(dataset_dir),      # dossier de l'export Label Studio (section 8.1)
+       'train': 'train.txt',          # images listées en 8.1, chemins relatifs à path
+       'val': 'val.txt',
+       'test': 'test.txt',
+       'names': full_dataset.classes  # lues dans classes.txt (section 5.1)
+   }
 
+   yaml_path = dataset_dir / 'dataset.yaml'
+   with open(yaml_path, 'w') as f:
+       yaml.dump(config, f, sort_keys=False)
 
-   # 🎯 UTILISATION (après avoir préparé le dataset)
-   if output_path and classes:
-       yaml_path = create_yolo_yaml(output_path, classes)
-       print(f"\n🎯 Fichier de configuration prêt : {yaml_path}")
-   else:
-       print("❌ Erreur : dataset non préparé correctement")
-
-**Exemple de fichier YAML généré** (``data_yolo/dataset.yaml``) :
+Fichier ``dataset_yolo/dataset.yaml`` obtenu :
 
 .. code-block:: yaml
 
-   path: /chemin/absolu/vers/data_yolo
-   train: images/train
-   val: images/val
-   test: images/test
-   nc: 1
+   path: /chemin/absolu/vers/dataset_yolo
+   train: train.txt
+   val: val.txt
+   test: test.txt
    names:
    - cube
-
-.. note::
-
-   💡 **Structure du fichier YAML**
-   
-   - ``path`` : Chemin absolu vers la racine du dataset
-   - ``train/val/test`` : Chemins **relatifs** vers les dossiers d'images
-   - ``nc`` : Nombre de classes (calculé automatiquement)
-   - ``names`` : Liste des noms de classes (depuis ``classes.txt``)
 
 .. slide::
 
@@ -1208,17 +1079,19 @@ Maintenant que le dataset est organisé et le fichier YAML créé, lançons l'en
    
    # Entraîner sur votre dataset
    results = model.train(
-       data=str(yaml_path),               # Chemin vers le YAML créé automatiquement
-       epochs=50,                         # ADAPTEZ : en fonction du batch et de la taille de la base de données
-       imgsz=224,                         # Même taille que SimpleBBoxRegressor
-       batch=2,                           # ADAPTEZ : en fonction du nombre d'epoch et de la taille de la base de données
-       name='yolo11_my_object',           # ADAPTEZ : avec le nom du dossier de sauvegarde du model
-       patience=10,                       # Early stopping
-       device=0,                          # GPU (ou 'cpu' si pas de GPU)
-       project='runs/detect'              # ADAPTEZ : avec le chemin vers le dossier de sauvegarde du model         
+       data=str(yaml_path),       # YAML de la section 8.2
+       epochs=50,                 # ADAPTEZ : selon le batch et la taille du dataset
+       imgsz=224,                 # Même taille que SimpleBBoxRegressor
+       batch=2,                   # ADAPTEZ : selon les epochs et la taille du dataset
+       name='yolo11_my_object',   # ADAPTEZ : nom du dossier de sauvegarde du modèle
+       patience=10,               # Early stopping
+       device=0,                  # GPU (ou 'cpu' si pas de GPU)
+       project='runs/detect'      # ADAPTEZ : dossier parent du dossier de sauvegarde
    )
    
    print("✅ Entraînement terminé !")
+
+💡 ``patience=10`` active l'*early stopping* (arrêt anticipé) : YOLO arrête l'entraînement avant la fin des ``epochs`` si le mAP@0.5:0.95 sur le validation set (section 7.6) ne s'est pas amélioré pendant 10 epochs de suite. Le fichier ``best.pt`` contient les poids de la meilleure epoch.
 
 
 .. slide::
@@ -1226,22 +1099,20 @@ Maintenant que le dataset est organisé et le fichier YAML créé, lançons l'en
 8.4. Tester YOLO sur le test set
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Testons YOLO sur les **15% d'images de test** (jamais vues pendant l'entraînement) - les **mêmes images** que celles utilisées pour tester ``SimpleBBoxRegressor`` :
+Testons YOLO sur les **mêmes images de test** que ``SimpleBBoxRegressor`` (15 %, jamais vues pendant l'entraînement) :
 
 .. code-block:: python
 
    from ultralytics import YOLO
-   from pathlib import Path
-   import os
    
-   # Charger le meilleur modèle entraîné
-   yolo_model = YOLO('runs/detect/yolo11_my_object/weights/best.pt')  # ADAPTEZ le chemin
+   # Charger le meilleur modèle entraîné (ADAPTEZ le chemin)
+   yolo_model = YOLO('runs/detect/yolo11_my_object/weights/best.pt')
    
    # 1. Évaluer sur le test set
    print("🎯 Évaluation de YOLO sur le TEST SET...\n")
    test_metrics = yolo_model.val(
-       data=str(yaml_path),  # Utiliser le YAML créé automatiquement
-       split='test'
+       data=str(yaml_path),  # YAML de la section 8.2
+       split='test'          # ligne test: du YAML, donc test.txt (par défaut : val)
    )
    
    print("\n📊 Métriques YOLO sur le TEST SET :")
@@ -1251,11 +1122,10 @@ Testons YOLO sur les **15% d'images de test** (jamais vues pendant l'entraîneme
    print(f"  Recall      : {test_metrics.box.mr:.3f}")
    
    # 2. Prédire sur quelques images du test set pour visualisation
-   test_images_dir = output_path / 'images' / 'test'
-   test_images = sorted(list(test_images_dir.glob('*.jpg')))[:5]  # Prendre 5 images
+   test_images = [dataset_dir / 'images' / full_dataset.image_files[idx]
+                  for idx in test_dataset.indices[:5]]   # 5 images de test
    
    print(f"\n📸 Prédiction sur {len(test_images)} images de test...")
-   
    for img_path in test_images:
        results = yolo_model.predict(
            source=str(img_path),
@@ -1263,7 +1133,7 @@ Testons YOLO sur les **15% d'images de test** (jamais vues pendant l'entraîneme
            save=True,
            project='runs/detect',
            name='yolo_test_predictions',
-           exist_ok=True               # même dossier pour toutes les images (sinon un nouveau dossier par image)
+           exist_ok=True               # un seul dossier (sinon un nouveau par image)
        )
        print(f"   ✅ {img_path.name}")
    
@@ -1275,8 +1145,10 @@ Testons YOLO sur les **15% d'images de test** (jamais vues pendant l'entraîneme
    
    - **mAP@0.5** : Précision moyenne avec IoU ≥ 0.5 (métrique principale)
    - **mAP@0.5:0.95** : Précision moyenne sur plusieurs seuils (plus stricte)
-   - **Precision** : Proportion de détections correctes parmi toutes les détections
-   - **Recall** : Proportion d'objets réels détectés
+   - Une détection est **correcte** si sa boîte recouvre un vrai objet de la même classe avec un IoU ≥ 0.5.
+   - **Precision** = détections correctes / boîtes prédites : quand YOLO annonce un objet, a-t-il raison ? Basse = beaucoup de fausses alarmes.
+   - **Recall** = détections correctes / objets réellement présents : combien de vrais objets YOLO trouve-t-il ? Bas = beaucoup d'objets oubliés.
+   - Exemple : 10 cubes dans le test set, YOLO prédit 8 boîtes dont 6 correctes → precision = 6 / 8 = 75 %, recall = 6 / 10 = 60 %.
 
 .. slide::
 
@@ -1290,26 +1162,32 @@ Maintenant que nous avons entraîné et testé les deux modèles sur **exactemen
    import pandas as pd
    import matplotlib.pyplot as plt
 
-   # Pour utiliser evaluate_all_dataset (section 6.4), YOLO doit se comporter comme SimpleBBoxRegressor :
-   # model(images) doit renvoyer une boîte (x_center, y_center, w, h) normalisée par image
+   # evaluate_all_dataset (section 6.4) attend un modèle comme SimpleBBoxRegressor :
+   # model(images) renvoie une boîte (x_center, y_center, w, h) normalisée par image
    class YOLOCommeCNN:
        def __init__(self, yolo_model):
            self.yolo_model = yolo_model
 
        def eval(self):
-           pass   # appelée par evaluate_all_dataset : rien à faire, predict() est déjà en mode évaluation
+           # appelée par evaluate_all_dataset ; predict() est déjà en mode évaluation
+           pass
 
        def __call__(self, images):
-           # __call__ s'exécute quand on écrit model(images), comme forward pour un nn.Module
-           # images : [1, 3, 224, 224], valeurs dans [0, 1] (Dataset de la partie 1, section 5.1)
+           # model(images) exécute __call__, comme forward d'un nn.Module
+           # images : [1, 3, 224, 224], valeurs dans [0, 1]
+           # (Dataset de la partie 1, section 5.1)
            result = self.yolo_model.predict(images, imgsz=224, verbose=False)[0]
            if len(result.boxes) == 0:
-               return torch.zeros(1, 4)                   # aucune détection : boîte vide, donc IoU = 0
-           best = result.boxes.conf.argmax()              # 1 objet par image : on garde la boîte la plus confiante
-           return result.boxes.xywhn[best].unsqueeze(0)   # [1, 4] : (x_center, y_center, w, h) normalisés
+               # aucune détection : boîte vide, donc IoU = 0
+               return torch.zeros(1, 4)
+           # 1 objet par image : on garde la boîte la plus confiante
+           best = result.boxes.conf.argmax()
+           # [1, 4] : (x_center, y_center, w, h) normalisés
+           return result.boxes.xywhn[best].unsqueeze(0)
 
-   # YOLO évalué sur les MÊMES images de test, avec la MÊME fonction que SimpleBBoxRegressor
-   yolo_results = evaluate_all_dataset(YOLOCommeCNN(yolo_model), test_dataset, img_size=224, iou_threshold=0.5)
+   # YOLO évalué comme SimpleBBoxRegressor : MÊMES images de test, MÊME fonction
+   yolo_results = evaluate_all_dataset(YOLOCommeCNN(yolo_model), test_dataset,
+                                       img_size=224, iou_threshold=0.5)
 
 
    def compare_models(simple_results, yolo_results):
@@ -1317,7 +1195,8 @@ Maintenant que nous avons entraîné et testé les deux modèles sur **exactemen
        Compare les performances de SimpleBBoxRegressor et YOLO.
        
        Args:
-           simple_results: résultats de evaluate_all_dataset pour SimpleBBoxRegressor (section 6.4)
+           simple_results: résultats de evaluate_all_dataset pour SimpleBBoxRegressor
+               (section 6.4)
            yolo_results: résultats de evaluate_all_dataset pour YOLO
        """
        print("\n" + "="*70)
@@ -1328,7 +1207,8 @@ Maintenant que nous avons entraîné et testé les deux modèles sur **exactemen
        comparison = pd.DataFrame({
            'Modèle': ['SimpleBBoxRegressor', 'YOLOv11n'],
            'IoU Moyen': [simple_results['mean_iou'], yolo_results['mean_iou']],
-           'Précision (IoU ≥ 0.5)': [simple_results['precision'], yolo_results['precision']],
+           'Précision (IoU ≥ 0.5)': [simple_results['precision'],
+                                     yolo_results['precision']],
            'Taille (paramètres)': ['~3.3M', '~2.6M'],
        })
        
@@ -1339,17 +1219,20 @@ Maintenant que nous avons entraîné et testé les deux modèles sur **exactemen
        models = ['SimpleBBox\nRegressor', 'YOLOv11n']
        colors = ['#3498db', '#e74c3c']
        
-       for ax, cle, titre in [(axes[0], 'mean_iou', 'IoU moyen'), (axes[1], 'precision', 'Précision (IoU ≥ 0.5)')]:
+       for ax, cle, titre in [(axes[0], 'mean_iou', 'IoU moyen'),
+                              (axes[1], 'precision', 'Précision (IoU ≥ 0.5)')]:
            scores = [simple_results[cle], yolo_results[cle]]
-           bars = ax.bar(models, scores, color=colors, alpha=0.7, edgecolor='black', linewidth=2)
+           bars = ax.bar(models, scores, color=colors, alpha=0.7,
+                         edgecolor='black', linewidth=2)
            ax.set_ylabel('Score', fontsize=12, fontweight='bold')
            ax.set_title(titre, fontsize=14, fontweight='bold')
            ax.set_ylim(0, 1)
            ax.grid(axis='y', alpha=0.3)
            # Ajouter les valeurs sur les barres
            for bar, score in zip(bars, scores):
-               ax.text(bar.get_x() + bar.get_width()/2., bar.get_height(), f'{score:.3f}',
-                       ha='center', va='bottom', fontweight='bold', fontsize=11)
+               ax.text(bar.get_x() + bar.get_width()/2., bar.get_height(),
+                       f'{score:.3f}', ha='center', va='bottom',
+                       fontweight='bold', fontsize=11)
        
        plt.tight_layout()
        plt.show()
@@ -1363,8 +1246,10 @@ Maintenant que nous avons entraîné et testé les deux modèles sur **exactemen
            print(f"   ✅ YOLO gagne en IoU moyen (+{-diff:.1f} points)")
        
        print("\n💡 RECOMMANDATIONS :")
-       print("   • SimpleBBoxRegressor : Parfait pour 1 seul objet, rapide, simple à comprendre")
-       print("   • YOLO : Meilleur pour plusieurs objets, plus robuste, plus générique")
+       print("   • SimpleBBoxRegressor : Parfait pour 1 seul objet, rapide, "
+             "simple à comprendre")
+       print("   • YOLO : Meilleur pour plusieurs objets, plus robuste, "
+             "plus générique")
        
        print("="*70 + "\n")
 

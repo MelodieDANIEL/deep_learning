@@ -39,7 +39,8 @@ Au chapitre 5, nous avons travaillé sur la **classification d'images** : le mod
 
    # Classification : une image → une classe
    outputs = model(images)                # [batch, num_classes] : un score par classe
-   _, predicted = torch.max(outputs, 1)   # classe prédite pour chaque image (chapitre 5, section 6.1)
+   # classe prédite pour chaque image (chapitre 5, section 6.1)
+   _, predicted = torch.max(outputs, 1)
    print(f"La première image contient : {classes[predicted[0]]}")
 
 .. slide::
@@ -95,20 +96,24 @@ Une **boîte englobante** est un rectangle défini par 4 valeurs. Il existe plus
    Exemple d'une image 640×480 pixels (largeur 640, hauteur 480) avec un objet :
    
    Format PyTorch : [100, 50, 300, 250]
-   → Rectangle du pixel (100,50) au pixel (300,250) : x1 = 100, y1 = 50, x2 = 300, y2 = 250
+   → Rectangle de (100,50) à (300,250) : x1 = 100, y1 = 50, x2 = 300, y2 = 250
    
    Format Label Studio : [15.625, 10.417, 31.25, 41.67]
    → Coin en (15.625%, 10.417%), taille 31.25%×41.67% de l'image
    
    Format YOLO : [0.3125, 0.3125, 0.3125, 0.4167]
    1) Centre de la boîte en pixels : au milieu des deux bords
-      x = (x1 + x2) / 2 = (100 + 300) / 2 = 200      y = (y1 + y2) / 2 = (50 + 250) / 2 = 150
+      x = (x1 + x2) / 2 = (100 + 300) / 2 = 200
+      y = (y1 + y2) / 2 = (50 + 250) / 2 = 150
    2) Taille de la boîte en pixels : d'un bord à l'autre
-      largeur = x2 - x1 = 300 - 100 = 200            hauteur = y2 - y1 = 250 - 50 = 200
+      largeur = x2 - x1 = 300 - 100 = 200
+      hauteur = y2 - y1 = 250 - 50 = 200
    3) Normalisation : on divise les valeurs en x par la largeur de l'image (640)
       et les valeurs en y par la hauteur de l'image (480)
-      x_center = 200 / 640 = 0.3125                  y_center = 150 / 480 = 0.3125
-      w        = 200 / 640 = 0.3125                  h        = 200 / 480 = 0.4167
+      x_center = 200 / 640 = 0.3125
+      y_center = 150 / 480 = 0.3125
+      w        = 200 / 640 = 0.3125
+      h        = 200 / 480 = 0.4167
 
 .. warning::
 
@@ -202,7 +207,7 @@ Voici un script complet pour extraire toutes les frames d'une vidéo :
            video_path: chemin vers la vidéo
            output_dir: dossier où sauvegarder les images
        """
-       # Créer le dossier de sortie (exist_ok=True évite l'erreur si le dossier existe déjà)
+       # Créer le dossier de sortie (exist_ok=True évite l'erreur s'il existe déjà)
        os.makedirs(output_dir, exist_ok=True)
        
        # Ouvrir la vidéo
@@ -807,7 +812,8 @@ Voici une implémentation complète qui charge le format YOLO. Les images ont d�
        Compatible avec l'export YOLO de Label Studio.
        """
        
-       def __init__(self, images_dir, labels_dir, classes_file, custom_transforms=None):
+       def __init__(self, images_dir, labels_dir, classes_file,
+                    custom_transforms=None):
            """
            Args:
                images_dir: dossier contenant les images
@@ -870,20 +876,21 @@ Voici une implémentation complète qui charge le format YOLO. Les images ont d�
                            width = float(parts[3])
                            height = float(parts[4])
                            
-                           # Convertir du format YOLO normalisé vers pixels (section 1.3)
+                           # Du format YOLO normalisé aux pixels (section 1.3)
                            x_center = x_center * img_width
                            y_center = y_center * img_height
                            width = width * img_width
                            height = height * img_height
                            
-                           # Convertir en format [x1, y1, x2, y2] : coins de la boîte (Format 1, section 1.3)
+                           # Puis en coins [x1, y1, x2, y2] (Format 1, section 1.3)
                            x1 = x_center - width / 2
                            y1 = y_center - height / 2
                            x2 = x_center + width / 2
                            y2 = y_center + height / 2
                            
                            boxes.append([x1, y1, x2, y2])
-                           labels.append(class_id + 1)  # +1 car background=0 dans certains modèles
+                           # +1 car background=0 dans certains modèles
+                           labels.append(class_id + 1)
            
            # Convertir en tenseurs
            boxes = torch.as_tensor(boxes, dtype=torch.float32)
@@ -910,7 +917,7 @@ Voici une implémentation complète qui charge le format YOLO. Les images ont d�
            return img, target
        
        def get_class_name(self, class_id):
-           """Retourne le nom d'une classe depuis son ID (class_id - 1 car on a ajouté 1)."""
+           """Retourne le nom d'une classe depuis son ID (on retire le 1 ajouté)."""
            return self.classes[class_id - 1]
 
 💡 Les IDs de classes commencent à **1** dans ``target['labels']`` (0 est réservé au fond, *background*, dans certains modèles) : ``get_class_name`` retire ce 1.
@@ -919,6 +926,8 @@ Voici une implémentation complète qui charge le format YOLO. Les images ont d�
 
 5.2. Découper le dataset avec random_split
 ~~~~~~~~~~~~~~~~~~~
+
+.. _decoupage-dataset:
 
 Chargez le dataset et découpez-le en train/val/test :
 
@@ -933,9 +942,11 @@ Chargez le dataset et découpez-le en train/val/test :
        classes_file='dataset_yolo/classes.txt'
    )
 
-   # Diviser en train (70 %), validation (15 %) et test (15 %) avec random_split, comme au chapitre 5 (section 6.1)
+   # Diviser en train (70 %), val (15 %) et test (15 %), cf. chapitre 5, section 6.1
    proportions = [0.70, 0.15, 0.15]
-   train_dataset, val_dataset, test_dataset = random_split(full_dataset, proportions, generator=torch.Generator().manual_seed(42))
+   train_dataset, val_dataset, test_dataset = random_split(
+       full_dataset, proportions, generator=torch.Generator().manual_seed(42)
+   )
 
    print(f"\n📂 Split du dataset :")
    print(f"   Train : {len(train_dataset)} images")
@@ -991,7 +1002,8 @@ Toujours vérifier visuellement que le Dataset charge correctement les images et
                ax.add_patch(rect)
                
                # Ajouter le label
-               class_name = dataset.dataset.get_class_name(label) if hasattr(dataset, 'dataset') else f"Classe {label}"
+               class_name = (dataset.dataset.get_class_name(label)
+                             if hasattr(dataset, 'dataset') else f"Classe {label}")
                ax.text(x1, y1-5, class_name, 
                       bbox=dict(boxstyle='round', facecolor='red', alpha=0.7),
                       fontsize=10, color='white')

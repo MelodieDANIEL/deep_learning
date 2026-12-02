@@ -33,20 +33,26 @@ Comme une image est un tableau, une opération arithmétique s'applique **à tou
 
 .. code-block:: python
 
-   img = np.array(Image.open('ballon.jpg')).astype(np.float32)   # ⚠️ en float pour éviter les dépassements
+   # ⚠️ en float pour éviter les dépassements
+   img = np.array(Image.open('ballon.jpg')).astype(np.float32)
 
-   plus_clair = np.clip(img + 60, 0, 255)                       # luminosité : on ajoute 60 à tous les pixels
-   plus_contraste = np.clip((img - 128) * 1.5 + 128, 0, 255)    # contraste : on éloigne les valeurs du gris moyen (128)
-   negatif = 255 - img                                          # négatif : on inverse les valeurs
+   # luminosité : on ajoute 60 à tous les pixels
+   plus_clair = np.clip(img + 60, 0, 255)
+   # contraste : on éloigne les valeurs du gris moyen (128)
+   plus_contraste = np.clip((img - 128) * 1.5 + 128, 0, 255)
+   # négatif : on inverse les valeurs
+   negatif = 255 - img
 
    # Effet des trois modifications sur un pixel d'herbe (vert sombre)
    print(img[100, 100])               # [49. 61. 41.]
    print(plus_clair[100, 100])        # [109. 121. 101.] -> + 60 sur chaque canal
-   print(plus_contraste[100, 100])    # [ 9.5 27.5  0. ] -> encore plus sombre, et -2.5 est ramené à 0 par np.clip
-   print(negatif[100, 100])           # [206. 194. 214.] -> 255 - valeur : le vert sombre devient rose clair
+   print(plus_contraste[100, 100])    # [ 9.5 27.5  0. ] -> encore plus sombre,
+                                      # et -2.5 est ramené à 0 par np.clip
+   print(negatif[100, 100])           # [206. 194. 214.] -> 255 - valeur :
+                                      # le vert sombre devient rose clair
 
    fig, axes = plt.subplots(1, 4, figsize=(20, 4))
-   axes[0].imshow(img.astype(np.uint8))                         # retour en uint8 pour l'affichage
+   axes[0].imshow(img.astype(np.uint8))   # retour en uint8 pour l'affichage
    axes[0].set_title('Originale')
    axes[1].imshow(plus_clair.astype(np.uint8))
    axes[1].set_title('Luminosité : img + 60')
@@ -101,7 +107,7 @@ Par exemple, pour trouver les pixels blancs (lignes du terrain et ballon), on ch
 
    masque = (img[:, :, 0] > 150) & (img[:, :, 1] > 150) & (img[:, :, 2] > 150)
    print(masque.shape, masque.dtype)   # (482, 644) bool
-   print(masque.sum())                 # 12665 -> nombre de pixels blancs (True compte pour 1)
+   print(masque.sum())                 # 12665 -> nombre de pixels blancs (True = 1)
    print(masque.mean())                # 0.0408... -> soit 4 % des pixels de l'image
 
    img_rouge = img.copy()
@@ -145,8 +151,10 @@ L'**histogramme** d'une image compte combien de pixels ont chaque valeur (de 0 �
    img = np.array(Image.open('ballon.jpg'))
 
    for c, couleur in enumerate(['red', 'green', 'blue']):
-       valeurs = img[:, :, c].ravel()          # .ravel() aplatit le canal en un vecteur de 482 × 644 valeurs
-       plt.hist(valeurs, bins=256, range=(0, 256), color=couleur, alpha=0.5, label=f"canal {c}")
+       # .ravel() aplatit le canal en un vecteur de 482 × 644 valeurs
+       valeurs = img[:, :, c].ravel()
+       plt.hist(valeurs, bins=256, range=(0, 256), color=couleur, alpha=0.5,
+                label=f"canal {c}")
    plt.xlabel("valeur du pixel")
    plt.ylabel("nombre de pixels")
    plt.legend()
@@ -196,16 +204,17 @@ Redimensionner les images est presque toujours nécessaire en Deep Learning :
 
 .. code-block:: python
 
-   img_pil = Image.open('ballon.jpg')                 # 644 × 482
+   img_pil = Image.open('ballon.jpg')             # 644 × 482
 
-   petite = transforms.Resize((64, 64))(img_pil)      # ⚠️ (hauteur, largeur) avec torchvision
-   print(petite.size)                                  # (64, 64)
+   petite = transforms.Resize((64, 64))(img_pil)  # ⚠️ (hauteur, largeur) avec Resize
+   print(petite.size)                              # (64, 64)
 
-   petite2 = img_pil.resize((128, 64))                # ⚠️ (largeur, hauteur) avec PIL !
-   print(petite2.size)                                 # (128, 64)
+   petite2 = img_pil.resize((128, 64))            # ⚠️ (largeur, hauteur) avec PIL !
+   print(petite2.size)                             # (128, 64)
 
-   proportionnelle = transforms.Resize(240)(img_pil)  # un seul nombre : le plus petit côté vaut 240
-   print(proportionnelle.size)                         # (320, 240) -> les proportions sont conservées
+   # un seul nombre : le plus petit côté vaut 240
+   proportionnelle = transforms.Resize(240)(img_pil)
+   print(proportionnelle.size)                     # (320, 240) -> proportions gardées
 
    fig, axes = plt.subplots(1, 4, figsize=(20, 4))
    axes[0].imshow(img_pil)
@@ -234,7 +243,8 @@ Redimensionner les images est presque toujours nécessaire en Deep Learning :
    img_t = transforms.ToTensor()(img_pil)                  # tenseur (3, 482, 644)
    C, H, W = img_t.shape                                   # C = 3, H = 482, W = 644
 
-   reduite = transforms.Resize((H // 4, W // 4))(img_t)    # // : division entière (482 // 4 = 120)
+   # // : division entière (482 // 4 = 120)
+   reduite = transforms.Resize((H // 4, W // 4))(img_t)
    print(reduite.shape)                                    # torch.Size([3, 120, 161])
 
 ⚠️ La taille donnée à ``Resize`` doit être un nombre **entier** de pixels : avec ``H / 4`` (qui vaut 120.5), on obtient l'erreur ``TypeError: expected size to be one of int or Tuple[int] ...``.
@@ -276,28 +286,33 @@ Pour appliquer ces transformations à l'image ``ballon.jpg`` et afficher les ré
 
    img_pil = Image.open('ballon.jpg')
 
-   transformations = [                                          # (titre, transformation)
+   transformations = [                         # (titre, transformation)
        ('CenterCrop(300)', transforms.CenterCrop(300)),
        ('RandomCrop(224)', transforms.RandomCrop(224)),
-       ('RandomResizedCrop(224)', transforms.RandomResizedCrop(224, scale=(0.2, 0.5))),   # zone de 20 à 50 % de l'image
-       ('RandomHorizontalFlip(p=1.0)', transforms.RandomHorizontalFlip(p=1.0)),           # p=1.0 : toujours retournée
+       ('RandomResizedCrop(224)',  # zone de 20 à 50 % de l'image
+        transforms.RandomResizedCrop(224, scale=(0.2, 0.5))),
+       # p=1.0 : toujours retournée
+       ('RandomHorizontalFlip(p=1.0)', transforms.RandomHorizontalFlip(p=1.0)),
        ('RandomRotation(30)', transforms.RandomRotation(30)),
-       ('ColorJitter(...)', transforms.ColorJitter(brightness=0.8, contrast=0.5, saturation=0.8)),
+       ('ColorJitter(...)',
+        transforms.ColorJitter(brightness=0.8, contrast=0.5, saturation=0.8)),
        ('Grayscale()', transforms.Grayscale()),
-       ('GaussianBlur(15, sigma=5)', transforms.GaussianBlur(kernel_size=15, sigma=5)),
+       ('GaussianBlur(15, sigma=5)',
+        transforms.GaussianBlur(kernel_size=15, sigma=5)),
    ]
 
    fig, axes = plt.subplots(3, 3, figsize=(14, 11))
-   axes[0, 0].imshow(img_pil)                                   # l'image d'origine dans la première case
+   axes[0, 0].imshow(img_pil)                  # image d'origine dans la première case
    axes[0, 0].set_title('Originale (644 × 482)')
    for k in range(len(transformations)):
        titre, transfo = transformations[k]
-       resultat = transfo(img_pil)                              # application de la transformation
-       case = axes[(k + 1) // 3, (k + 1) % 3]                   # cases suivantes : k + 1 = 1, 2, ..., 8
-       case.imshow(resultat, cmap='gray')                       # cmap n'est utilisé que pour l'image à 1 canal
+       resultat = transfo(img_pil)             # application de la transformation
+       case = axes[(k + 1) // 3, (k + 1) % 3]  # cases suivantes : k + 1 = 1 à 8
+       # cmap n'est utilisé que pour l'image à 1 canal
+       case.imshow(resultat, cmap='gray')
        case.set_title(titre)
    for ax in axes.ravel():
-       ax.axis('off')                                           # masquer les axes de toutes les cases
+       ax.axis('off')                          # masquer les axes de toutes les cases
    plt.show()
 
 .. slide::
@@ -323,16 +338,21 @@ Comme pour les données du chapitre 2, il faut mettre les valeurs des pixels à 
 
 .. code-block:: python
 
-   img_t = transforms.ToTensor()(Image.open('ballon.jpg'))   # (482, 644, 3) -> (3, 482, 644), valeurs dans [0, 1]
-   moyennes = img_t.mean(dim=(1, 2))   # moyenne sur les dimensions 1 (H) et 2 (W) : une valeur par canal
+   # (482, 644, 3) -> (3, 482, 644), valeurs dans [0, 1]
+   img_t = transforms.ToTensor()(Image.open('ballon.jpg'))
+   # moyenne sur les dimensions 1 (H) et 2 (W) : une valeur par canal
+   moyennes = img_t.mean(dim=(1, 2))
    print(moyennes.shape)               # torch.Size([3])
-   print(moyennes)                     # tensor([0.2685, 0.3169, 0.2536]) -> moyennes de R, G et B
-   print(img_t.std(dim=(1, 2)))        # tensor([0.1307, 0.1343, 0.1425]) -> écarts-types de R, G et B
+   # moyennes, puis écarts-types de R, G et B
+   print(moyennes)                     # tensor([0.2685, 0.3169, 0.2536])
+   print(img_t.std(dim=(1, 2)))        # tensor([0.1307, 0.1343, 0.1425])
 
-   normalize = transforms.Normalize(mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5])   # une valeur par canal (R, G, B)
+   # une valeur par canal (R, G, B)
+   normalize = transforms.Normalize(mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5])
    img_norm = normalize(img_t)
-   print(img_norm.shape)                    # torch.Size([3, 482, 644]) -> la forme ne change pas
-   print(img_norm.min(), img_norm.max())    # tensor(-0.8510) tensor(0.9608) -> valeurs dans [-1, 1]
+   # la forme ne change pas, les valeurs sont dans [-1, 1]
+   print(img_norm.shape)                    # torch.Size([3, 482, 644])
+   print(img_norm.min(), img_norm.max())    # tensor(-0.8510) tensor(0.9608)
 
 **Que se passe-t-il dans ce code ?**
 
@@ -356,7 +376,8 @@ Pour voir l'effet de ``Normalize``, on affiche l'image avant et après, ainsi qu
    fig, axes = plt.subplots(1, 3, figsize=(18, 4))
    axes[0].imshow(img_t.permute(1, 2, 0))
    axes[0].set_title('img_t : valeurs dans [0, 1]')
-   axes[1].imshow(img_norm.permute(1, 2, 0))                   # ⚠️ affichage faussé : provoque l'avertissement « Clipping input data... »
+   # ⚠️ affichage faussé : provoque l'avertissement « Clipping input data... »
+   axes[1].imshow(img_norm.permute(1, 2, 0))
    axes[1].set_title('img_norm affichée directement')
    axes[2].hist(img_t.flatten(), bins=100, alpha=0.5, label='img_t')
    axes[2].hist(img_norm.flatten(), bins=100, alpha=0.5, label='img_norm')
@@ -380,7 +401,8 @@ Pour **afficher** correctement une image normalisée, il faut faire l'opération
 
 .. code-block:: python
 
-   mean = torch.tensor([0.5, 0.5, 0.5]).view(3, 1, 1)    # forme (3, 1, 1) pour le broadcasting sur (3, H, W)
+   # forme (3, 1, 1) pour le broadcasting sur (3, H, W)
+   mean = torch.tensor([0.5, 0.5, 0.5]).view(3, 1, 1)
    std = torch.tensor([0.5, 0.5, 0.5]).view(3, 1, 1)
 
    img_affichable = img_norm * std + mean                # retour dans [0, 1]
@@ -431,8 +453,10 @@ Pour voir l'effet de l'augmentation, on applique 6 fois ``augmentation`` à la m
 
    fig, axes = plt.subplots(1, 6, figsize=(18, 3.3))
    for i in range(6):
-       x = augmentation(img_pil)                  # nouveau tirage aléatoire à chaque appel : (3, 224, 224)
-       x_affichable = x * std + mean              # on annule Normalize pour l'affichage (section 5.3)
+       # nouveau tirage aléatoire à chaque appel : (3, 224, 224)
+       x = augmentation(img_pil)
+       # on annule Normalize pour l'affichage (section 5.3)
+       x_affichable = x * std + mean
        axes[i].imshow(x_affichable.permute(1, 2, 0))
        axes[i].set_title(f'tirage n°{i + 1}')
        axes[i].axis('off')
@@ -474,9 +498,10 @@ Pour profiter de la puissance du GPU, on ne traite pas les images une par une, m
        transforms.ToTensor(),
    ])
 
-   # Ici on charge 4 fois la même image ; en pratique ce seraient 4 fichiers différents
+   # On charge 4 fois la même image ; en pratique ce seraient 4 fichiers différents
    chemins = ['ballon.jpg', 'ballon.jpg', 'ballon.jpg', 'ballon.jpg']
-   images = [pretraitement(Image.open(c).convert('RGB')) for c in chemins]   # liste de tenseurs (3, 224, 224)
+   # liste de tenseurs (3, 224, 224)
+   images = [pretraitement(Image.open(c).convert('RGB')) for c in chemins]
 
    batch = torch.stack(images)      # empile selon une nouvelle dimension 0
    print(batch.shape)               # torch.Size([4, 3, 224, 224]) -> (N, C, H, W)
@@ -499,7 +524,8 @@ Pour afficher les images du batch, on parcourt sa dimension 0 : ``batch[i]`` est
 
    fig, axes = plt.subplots(1, 4, figsize=(16, 4))
    for i in range(4):
-       axes[i].imshow(batch[i].permute(1, 2, 0))   # (3, 224, 224) -> (224, 224, 3) pour Matplotlib
+       # (3, 224, 224) -> (224, 224, 3) pour Matplotlib
+       axes[i].imshow(batch[i].permute(1, 2, 0))
        axes[i].set_title(f'batch[{i}]')
    plt.show()
 
@@ -519,19 +545,24 @@ Toutes les opérations vues dans ce chapitre s'appliquent à **toutes les images
 
 .. code-block:: python
 
-   print(batch[0].shape)                   # torch.Size([3, 224, 224]) -> la première image
-   print(batch[:, 0].shape)                # torch.Size([4, 224, 224]) -> le canal rouge de toutes les images
+   print(batch[0].shape)                   # torch.Size([3, 224, 224]) -> 1re image
+   print(batch[:, 0].shape)                # torch.Size([4, 224, 224]) -> canal rouge
+                                           # de toutes les images
 
    moyennes = batch.mean(dim=(0, 2, 3))    # moyenne de chaque canal sur tout le batch
-   print(moyennes.shape)                   # torch.Size([3]) -> une valeur par canal (utile pour Normalize !)
+   print(moyennes.shape)                   # torch.Size([3]) -> une valeur par canal
+                                           # (utile pour Normalize !)
 
-   miroirs = batch.flip(dims=[3])          # miroir horizontal de toutes les images (dimension 3 = W)
+   # miroir horizontal de toutes les images (dimension 3 = W)
+   miroirs = batch.flip(dims=[3])
 
-   gris = 0.299 * batch[:, 0] + 0.587 * batch[:, 1] + 0.114 * batch[:, 2]   # (4, 224, 224)
-   gris = gris.unsqueeze(1)                # (4, 1, 224, 224) : on garde une dimension pour le canal
+   gris = 0.299 * batch[:, 0] + 0.587 * batch[:, 1] + 0.114 * batch[:, 2]
+   # (4, 224, 224) -> (4, 1, 224, 224) : on garde une dimension pour le canal
+   gris = gris.unsqueeze(1)
 
    import torch.nn.functional as F
-   petits = F.interpolate(batch, size=(64, 64), mode='bilinear')   # (4, 3, 64, 64), interpolation expliquée plus loin
+   # (4, 3, 64, 64), interpolation expliquée plus loin
+   petits = F.interpolate(batch, size=(64, 64), mode='bilinear')
 
    device = 'cuda' if torch.cuda.is_available() else 'cpu'
    batch = batch.to(device)                # tout le batch sur le GPU en une ligne
@@ -545,13 +576,16 @@ Pour visualiser le résultat, on affiche la **première image** de chaque résul
 .. code-block:: python
 
    fig, axes = plt.subplots(1, 5, figsize=(20, 4))
-   axes[0].imshow(batch[0].cpu().permute(1, 2, 0))              # .cpu() : Matplotlib ne sait pas lire un tenseur sur GPU
+   # .cpu() : Matplotlib ne sait pas lire un tenseur sur GPU
+   axes[0].imshow(batch[0].cpu().permute(1, 2, 0))
    axes[0].set_title('batch[0]')
-   axes[1].imshow(batch[0, 0].cpu(), cmap='gray', vmin=0, vmax=1)   # image 0, canal 0 (rouge)
+   # image 0, canal 0 (rouge)
+   axes[1].imshow(batch[0, 0].cpu(), cmap='gray', vmin=0, vmax=1)
    axes[1].set_title('batch[0, 0] (canal rouge)')
    axes[2].imshow(miroirs[0].permute(1, 2, 0))
    axes[2].set_title('miroirs[0]')
-   axes[3].imshow(gris[0, 0], cmap='gray', vmin=0, vmax=1)      # image 0, canal 0 : (224, 224)
+   # image 0, canal 0 : (224, 224)
+   axes[3].imshow(gris[0, 0], cmap='gray', vmin=0, vmax=1)
    axes[3].set_title('gris[0, 0]')
    axes[4].imshow(petits[0].permute(1, 2, 0))
    axes[4].set_title('petits[0] (64 × 64)')
@@ -573,7 +607,7 @@ Quand on change la taille d'une image, les nouveaux pixels ne tombent pas exacte
 .. code-block:: python
 
    t = torch.tensor([[[[  0., 100.],
-                       [200.,  40.]]]])     # (1, 1, 2, 2) : 1 image, 1 canal, 2 × 2 pixels
+                       [200.,  40.]]]])  # (1, 1, 2, 2) : 1 image, 1 canal, 2×2 pixels
 
    print(F.interpolate(t, size=(4, 4), mode='nearest')[0, 0])
    # tensor([[  0.,   0., 100., 100.],
