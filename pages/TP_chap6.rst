@@ -615,7 +615,7 @@ Dans cet exercice, vous allez mesurer l'effet des augmentations appliquées par 
 
 .. spoiler::
     .. discoverList::
-        1. mAP@0.5 et mAP@0.5:0.95 : relisez la note « Métriques COCO » de la section 7.6.
+        1. mAP@0.5 et mAP@0.5:0.95 : relisez la note « Métriques de détection » de la section 7.6.
         2. ``metrics.box.map50`` et ``metrics.box.map`` donnent les mAP calculés sur toutes les classes (section 8.4).
         3. Pour vérifier les augmentations utilisées, ouvrez ``args.yaml`` dans le dossier de chaque entraînement (``runs/detect/<name>/``).
         4. Ouvrez aussi ``train_batch0.jpg`` dans les deux dossiers : il montre des images d'entraînement telles que le modèle les a vues.

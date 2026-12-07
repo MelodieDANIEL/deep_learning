@@ -796,6 +796,8 @@ Téléchargez le dataset COCO128 via Ultralytics :
    print(f"✅ Entraînement terminé !")
    print(f"📁 Résultats : runs/detect/yolo11_coco128/")
 
+💡 **Attention aux noms** : avec YOLO, ``model.train(data=...)`` lance tout l'entraînement et fait la validation à chaque epoch, alors qu'avec un CNN PyTorch, ``model.train()`` et ``model.eval()`` changent seulement de mode (section 6.3). Pour obtenir les métriques de YOLO, c'est ``model.val()`` (section 7.6), pas ``model.eval()``.
+
 .. note::
 
    ⏱️ **Temps d'entraînement**
@@ -877,10 +879,14 @@ Si vous voulez entraîner sur le dataset complet après avoir testé avec COCO12
 
 .. note::
 
-   📈 **Métriques COCO**
+   📈 **Métriques de détection**
    
-   - **mAP@0.5** : Précision moyenne avec seuil IoU=0.5
-   - **mAP@0.5:0.95** : Précision moyenne sur plusieurs seuils (standard COCO)
+   - Une détection est **correcte** si sa boîte recouvre un vrai objet de la même classe avec un IoU ≥ 0.5.
+   - **Precision** = détections correctes / boîtes prédites : quand YOLO annonce un objet, a-t-il raison ? Basse = beaucoup de fausses alarmes.
+   - **Recall** = détections correctes / objets réellement présents : combien de vrais objets YOLO trouve-t-il ? Bas = beaucoup d'objets oubliés.
+   - Exemple : 10 objets à trouver, YOLO prédit 8 boîtes dont 6 correctes → precision = 6 / 8 = 75 %, recall = 6 / 10 = 60 %.
+   - **mAP@0.5** : Précision moyenne avec seuil IoU = 0.5 (métrique principale)
+   - **mAP@0.5:0.95** : Précision moyenne sur plusieurs seuils IoU (standard COCO, plus stricte)
    - **Objectif** : mAP@0.5:0.95 > 0.40 pour un bon modèle
 
 
@@ -1139,16 +1145,7 @@ Testons YOLO sur les **mêmes images de test** que ``SimpleBBoxRegressor`` (15 %
    
    print(f"\n✅ Prédictions sauvegardées dans : runs/detect/yolo_test_predictions/")
 
-.. note::
-
-   📊 **Interprétation des métriques YOLO**
-   
-   - **mAP@0.5** : Précision moyenne avec IoU ≥ 0.5 (métrique principale)
-   - **mAP@0.5:0.95** : Précision moyenne sur plusieurs seuils (plus stricte)
-   - Une détection est **correcte** si sa boîte recouvre un vrai objet de la même classe avec un IoU ≥ 0.5.
-   - **Precision** = détections correctes / boîtes prédites : quand YOLO annonce un objet, a-t-il raison ? Basse = beaucoup de fausses alarmes.
-   - **Recall** = détections correctes / objets réellement présents : combien de vrais objets YOLO trouve-t-il ? Bas = beaucoup d'objets oubliés.
-   - Exemple : 10 cubes dans le test set, YOLO prédit 8 boîtes dont 6 correctes → precision = 6 / 8 = 75 %, recall = 6 / 10 = 60 %.
+📊 Les métriques (mAP, Precision, Recall) sont définies en section 7.6.
 
 .. slide::
 
