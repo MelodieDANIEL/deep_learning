@@ -44,7 +44,12 @@ Dans cet exercice, vous allez créer un dataset où certaines images contiennent
     - Créer les dossiers ``dataset/images/`` et ``dataset/labels/``
     - Pour les images AVEC l'objet : créer un fichier .txt avec le format ``class_id x_center y_center width height`` (normalisé 0-1)
     - Pour les images SANS l'objet : pas de boîte, donc un fichier .txt vide ou pas de fichier .txt
-    - Avec Label Studio : validez aussi (*Submit*) les images SANS l'objet, sans dessiner de boîte. Sinon, elles ne sont pas exportées.
+
+.. warning::
+
+   ⚠️ **Label Studio n'exporte que les images validées**
+
+   Pour chaque image SANS l'objet, cliquez quand même sur *Submit*, sans dessiner de boîte : elle sera exportée avec un fichier .txt vide. Sinon, elle n'est pas exportée et votre dataset n'aura aucune image sans l'objet.
 
 .. step::
     4) (optionnel) Vérifie le dataset.
