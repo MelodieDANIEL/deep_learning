@@ -43,7 +43,8 @@ Dans cet exercice, vous allez créer un dataset où certaines images contiennent
     
     - Créer les dossiers ``dataset/images/`` et ``dataset/labels/``
     - Pour les images AVEC l'objet : créer un fichier .txt avec le format ``class_id x_center y_center width height`` (normalisé 0-1)
-    - Pour les images SANS l'objet : ne pas créer de fichier .txt correspondant
+    - Pour les images SANS l'objet : pas de boîte, donc un fichier .txt vide ou pas de fichier .txt
+    - Avec Label Studio : validez aussi (*Submit*) les images SANS l'objet, sans dessiner de boîte. Sinon, elles ne sont pas exportées.
 
 .. step::
     4) (optionnel) Vérifie le dataset.
@@ -55,7 +56,7 @@ Dans cet exercice, vous allez créer un dataset où certaines images contiennent
     5) Pourquoi est-il crucial d'avoir des images sans l'objet dans le dataset ?
 
 .. step::
-    6) Que se passerait-il si on entraînait uniquement sur des images positives ?
+    6) Que se passerait-il si on entraînait uniquement sur des images positives (avec l'objet) ?
 
 .. step::
     7) Quel ratio présence/absence est optimal ? (70/30, 80/20, 50/50 ?)
@@ -66,15 +67,15 @@ Dans cet exercice, vous allez créer un dataset où certaines images contiennent
 .. spoiler::
     .. discoverList::
         1. Les exemples négatifs évitent les faux positifs (détections fantômes sur fond vide).
-        2. Sans images négatives, le modèle détecte toujours quelque chose même sur fond vide.
+        2. Sans images négatives (sans l'objet), le modèle détecte toujours quelque chose même sur fond vide.
         3. Un ratio 70/30 ou 60/40 (avec objet / sans objet) est généralement optimal.
-        4. Images sans label = pas de fichier .txt = image négative pour YOLO (il apprend à ne rien détecter).
+        4. Image sans boîte = fichier .txt vide ou absent = image négative pour YOLO (il apprend à ne rien détecter). Vérifiez que l'export Label Studio contient bien toutes vos frames.
 
 **Résultat attendu Partie A :**
 
 - Dataset de ~140 images : 100 avec objet, 40 sans objet
 - Structure correcte : ``dataset/images/`` et ``dataset/labels/``
-- Fichiers .txt au format YOLO pour les images positives uniquement
+- Fichiers .txt au format YOLO : une ligne par objet, vides pour les images sans objet
 
 .. slide::
 
@@ -92,10 +93,10 @@ Dans cet exercice, vous allez créer un dataset où certaines images contiennent
     3) Implémente la loss personnalisée pour la détection que vous devez proposer.      
 
 .. step::
-    4) Entraîne le modèle SANS augmentation pendant 100 epochs avec un early stopping d'une patience = 15.
+    4) Entraîne le modèle SANS augmentation pendant 60 epochs.
 
 .. step::
-    5) Sauvegarde le meilleur modèle dans ``best_model_no_aug.pth``.
+    5) Sauvegarde le modèle de la dernière epoch dans ``best_model_no_aug.pth``.
 
 .. step::
     6) Implémente une fonction d'évaluation avec métriques (TP, FP, TN, FN, IoU).
@@ -107,7 +108,7 @@ Dans cet exercice, vous allez créer un dataset où certaines images contiennent
         1. **Architecture CNN** : Votre CNN doit prédire 5 valeurs : ``[has_object, x_center, y_center, width, height]``. Sortie finale avec ``nn.Sigmoid()`` pour borner entre 0 et 1. Proposez une architecture simple, construite comme au chapitre 5 avec deux blocs ``nn.Sequential`` : un bloc ``convolutions`` (3-4 couches de convolution + pooling) puis un bloc de couches ``nn.Linear`` dont la dernière est ``nn.Linear(nb_entrees, 5)``.
         2. **Dataset PyTorch** : Pour les images SANS objet (pas de .txt), retournez ``target = torch.tensor([0.0, 0.0, 0.0, 0.0, 0.0])``. Pour les images AVEC objet, parsez le fichier .txt et retournez ``target = torch.tensor([1.0, x_c, y_c, w, h])``.
         3. **Loss combinée** : BCE (Binary Cross Entropy) pour has_object (classification binaire), MSE (Mean Squared Error) pour bbox (régression). Utilisez un masque ``mask = target_obj > 0.5`` pour ne calculer loss_bbox QUE sur les images avec objet présent.
-        4. **Entraînement** : Adam optimizer avec lr=1e-4, batch_size=4 ou 8. Implémentez early stopping avec patience=15 (arrêter si validation loss ne diminue pas pendant 15 epochs). Sauvegardez le meilleur modèle avec ``torch.save(model.state_dict(), 'best_model_no_aug.pth')``.
+        4. **Entraînement** : Adam optimizer avec lr=1e-4, batch_size=4 ou 8, 60 epochs. Ne gardez pas le modèle de plus petite validation loss : cette loss dépend presque uniquement de la BCE, qui remonte dès que le modèle est trop sûr de lui sur quelques images, alors que la localisation continue de s'améliorer. Sauvegardez le modèle de la dernière epoch avec ``torch.save(model.state_dict(), 'best_model_no_aug.pth')``.
         5. **Évaluation (IoU)** : Pour calculer l'IoU, convertissez YOLO (x_c, y_c, w, h) en coordonnées (x_min, y_min, x_max, y_max) avec ``x_min = x_c - w/2``, puis calculez l'intersection et l'union des rectangles.
         6. **Métriques** : TP = GT a objet ET pred > threshold ET IoU > 0.5, FP = GT sans objet ET pred > threshold, TN = GT sans objet ET pred ≤ threshold, FN = GT a objet ET pred ≤ threshold.
         7. **Threshold de détection** : Threshold bas (0.3) → plus de détections → +recall, -precision. Threshold haut (0.8) → moins de détections → +precision, -recall. Optimal généralement autour de 0.5-0.6.
@@ -116,8 +117,8 @@ Dans cet exercice, vous allez créer un dataset où certaines images contiennent
 **Résultat attendu Partie B :**
 
 - Modèle CNN custom entraîné (sauvegardé dans ``best_model_no_aug.pth``)
-- Accuracy sur le test set : très variable d'un entraînement à l'autre avec si peu d'images (entre 40 % et 100 % dans nos essais, le plus souvent autour de 75 %)
-- Mean IoU : ~0.5-0.75 pour les détections correctes
+- Accuracy sur le test set : variable d'un entraînement à l'autre avec si peu d'images (≈ 78 % dans notre exécution)
+- Mean IoU : ≈ 0.58 sur les images où le cube est détecté
 - Les erreurs viennent surtout de la localisation (boîtes avec un IoU < 0.5), rarement de la présence ou de l'absence du cube
 
 .. slide::
@@ -186,11 +187,11 @@ Dans cet exercice, vous allez créer un dataset où certaines images contiennent
 
 **Résultat attendu Partie C :**
 
-Exemple obtenu sur notre dataset (132 images, dont 21 images de test, les mêmes pour les deux modèles) :
+Exemple obtenu sur notre dataset (125 images, dont 18 images de test, les mêmes pour les deux modèles) :
 
 - YOLO11 : aucune erreur sur le test set, IoU moyen ≈ 0.93 (localisation très précise)
-- CNN custom : IoU moyen ≈ 0.6-0.75, accuracy très variable d'un entraînement à l'autre
-- Vitesse : le CNN custom est le plus rapide (≈ 250 images/s contre ≈ 95 pour YOLO sur CPU, chargement des images compris)
+- CNN custom : accuracy ≈ 78 %, IoU moyen ≈ 0.58 (aucun cube manqué, mais 4 cubes mal placés sur 12)
+- Vitesse : le CNN custom est le plus rapide (≈ 420 images/s contre ≈ 105 pour YOLO sur GPU, chargement des images compris)
 - YOLO est le plus précis, surtout pour la localisation
 
 
@@ -300,11 +301,11 @@ Exemple obtenu sur notre dataset (132 images, dont 21 images de test, les mêmes
 
 **Résultat attendu Partie D :**
 
-Exemple obtenu sur notre dataset (même test set de 21 images pour les 4 modèles, résultats moyennés sur une dizaine d'entraînements pour le CNN) :
+Exemple obtenu sur notre dataset (même test set de 18 images pour les 4 modèles) :
 
-- CNN sans augmentation : résultats très variables d'un entraînement à l'autre (accuracy moyenne ≈ 70 %, IoU moyen ≈ 0.55)
-- CNN avec augmentation : **moins bon** dans presque tous nos essais (accuracy moyenne ≈ 50 %, IoU moyen ≈ 0.35) : avec seulement 64 images de cube, ce petit CNN n'arrive pas à profiter de l'augmentation
-- YOLO11, avec ou sans augmentation : aucune erreur sur le test set, IoU moyen ≈ 0.93, gap train/val nul
+- CNN sans augmentation : accuracy ≈ 78 %, IoU moyen ≈ 0.58
+- CNN avec augmentation : **pas meilleur** (accuracy ≈ 78 %, IoU moyen ≈ 0.57) : avec seulement 66 images d'entraînement contenant un cube, ce petit CNN n'arrive pas à profiter de l'augmentation
+- YOLO11, avec ou sans augmentation : aucune erreur sur le test set, IoU moyen ≈ 0.93-0.94, gap train/val quasi nul
 - Conclusion : l'augmentation n'est pas magique ; sur un petit dataset, c'est le pré-entraînement de YOLO qui fait la différence
 
 
