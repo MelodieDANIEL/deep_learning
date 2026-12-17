@@ -3,27 +3,6 @@ Introduction aux fondamentaux de l'apprentissage supervisé et du Deep Learning
 
 .. slide::
 
-Devoir surveillé – Partie 3 (sur machine)
--------
-
-.. important::
-
-    À faire **une fois votre copie papier rendue**.
-
-Téléchargez les trois fichiers :
-
-.. raw:: html
-
-    <ul>
-    <li class="dash">l'énoncé de la partie 3 : <a href="ds/partie3.pdf">partie3.pdf</a> ;</li>
-    <li class="dash">le dataset : <a href="ds/balle.zip">balle.zip</a> ;</li>
-    <li class="dash">le notebook à compléter : <a href="ds/ds_balle.ipynb" download>ds_balle.ipynb</a>.</li>
-    </ul>
-
-Déposez votre notebook ``ds_balle.ipynb`` complété sur Moodle : `https://moodle.u-bordeaux.fr/course/view.php?id=23000 <https://moodle.u-bordeaux.fr/course/view.php?id=23000>`_.
-
-.. slide::
-
 Présentation
 -------
 
