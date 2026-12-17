@@ -527,6 +527,12 @@ Au premier lancement, Label Studio vous demande de créer un compte.
 
 **En cas de problème** : si Label Studio ne s'ouvre pas automatiquement, ouvrez manuellement votre navigateur et allez sur ``http://localhost:8080``
 
+.. warning::
+
+   ⚠️ **Erreur qui mentionne send_default_pii**
+
+   Si Label Studio affiche une erreur qui mentionne ``send_default_pii``, c'est que la version installée de ``sentry-sdk`` (une bibliothèque utilisée par Label Studio) est trop récente. Installez une version plus ancienne avec ``pip install "sentry-sdk<3.0.0"``, puis relancez ``label-studio start``.
+
 .. slide::
 
 3.2. Créer un projet d'annotation
